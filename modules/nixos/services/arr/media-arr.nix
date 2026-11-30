@@ -25,10 +25,7 @@ let
   envPrefix = lib.toUpper name;
   exporterUnit = "prometheus-exportarr-${name}-exporter";
 
-  configure = (import ../../builders.nix { inherit pkgs lib; }).writeNushellApplication {
-    name = "${name}-configure";
-    script = ./configure.nu;
-  };
+  configure = pkgs.writers.writeNuBin "${name}-configure" ./configure.nu;
 
   notifyEnabled = serviceCfg.integrations.notify.enable && serviceCfg.integrations.notify.topic != null;
 

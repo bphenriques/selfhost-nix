@@ -47,11 +47,14 @@ let
     }
   );
 
-  couchdb-configure = (import ../../builders.nix { inherit pkgs lib; }).writeNushellApplication {
-    name = "couchdb-configure";
-    runtimeInputs = [ pkgs.coreutils ];
-    script = ./configure.nu;
-  };
+  couchdb-configure = pkgs.writers.writeNuBin "couchdb-configure" {
+    makeWrapperArgs = [
+      "--prefix"
+      "PATH"
+      ":"
+      (lib.makeBinPath [ pkgs.coreutils ])
+    ];
+  } ./configure.nu;
 in
 {
   imports = [ ./user.nix ];

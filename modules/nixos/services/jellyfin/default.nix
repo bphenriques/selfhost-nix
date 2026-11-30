@@ -29,10 +29,7 @@ let
     }
   );
 
-  jellyfin-configure = (import ../../builders.nix { inherit pkgs lib; }).writeNushellApplication {
-    name = "jellyfin-configure";
-    script = ./configure.nu;
-  };
+  jellyfin-configure = pkgs.writers.writeNuBin "jellyfin-configure" ./configure.nu;
 
   libraryModule = lib.types.submodule {
     options = {

@@ -63,7 +63,7 @@ Opinionated NixOS modules for a single-admin selfhost. Architecture is in [READM
 
 ## CLIs (`packages/`)
 
-- `packages/<tool>/` holds CLIs, exposed as `pkgs.selfhost.<tool>`. Logic in a Nushell `script.nu`, wrapped by `writeNushellApplication`.
+- `packages/<tool>/` holds CLIs, exposed as `pkgs.selfhost.<tool>`. Logic in a Nushell `script.nu`, wrapped by `pkgs.writers.writeNuBin`.
 - A CLI needing module config ships as `<tool>-bin`, and the module wraps it in a same-named shim that exports the values (`rustic-manage`, `wg-manage`).
 - Config-parameterised overrides of third-party packages stay inline in the provider module.
 

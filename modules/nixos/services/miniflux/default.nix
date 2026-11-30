@@ -24,10 +24,7 @@ let
     )
   );
 
-  miniflux-configure = (import ../../builders.nix { inherit pkgs lib; }).writeNushellApplication {
-    name = "miniflux-configure";
-    script = ./configure.nu;
-  };
+  miniflux-configure = pkgs.writers.writeNuBin "miniflux-configure" ./configure.nu;
 in
 {
   imports = [ ./user.nix ];

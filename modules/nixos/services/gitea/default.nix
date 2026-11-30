@@ -38,18 +38,24 @@ let
     )
   );
 
-  gitea-configure = (import ../../builders.nix { inherit pkgs lib; }).writeNushellApplication {
-    name = "gitea-configure";
-    runtimeInputs = [ config.services.gitea.package ];
-    script = ./configure.nu;
-  };
+  gitea-configure = pkgs.writers.writeNuBin "gitea-configure" {
+    makeWrapperArgs = [
+      "--prefix"
+      "PATH"
+      ":"
+      (lib.makeBinPath [ config.services.gitea.package ])
+    ];
+  } ./configure.nu;
 
   # Provisions only the OIDC auth source; runs in gitea's preStart (see below).
-  gitea-oidc-source = (import ../../builders.nix { inherit pkgs lib; }).writeNushellApplication {
-    name = "gitea-oidc-source";
-    runtimeInputs = [ config.services.gitea.package ];
-    script = ./oidc-source.nu;
-  };
+  gitea-oidc-source = pkgs.writers.writeNuBin "gitea-oidc-source" {
+    makeWrapperArgs = [
+      "--prefix"
+      "PATH"
+      ":"
+      (lib.makeBinPath [ config.services.gitea.package ])
+    ];
+  } ./oidc-source.nu;
 in
 {
   imports = [

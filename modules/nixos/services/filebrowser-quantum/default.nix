@@ -114,10 +114,7 @@ let
     RestrictSUIDSGID = true;
   };
 
-  configure = (import ../../builders.nix { inherit pkgs lib; }).writeNushellApplication {
-    name = "filebrowser-quantum-configure";
-    script = ./configure.nu;
-  };
+  configure = pkgs.writers.writeNuBin "filebrowser-quantum-configure" ./configure.nu;
 in
 {
   options.services.filebrowser-quantum = {

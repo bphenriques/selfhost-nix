@@ -1,6 +1,9 @@
 { lib, pkgs, ... }:
-(import ../../modules/nixos/builders.nix { inherit pkgs lib; }).writeNushellApplication {
-  name = "rustic-manage-bin";
-  runtimeInputs = [ pkgs.rustic ];
-  script = ./script.nu;
-}
+pkgs.writers.writeNuBin "rustic-manage-bin" {
+  makeWrapperArgs = [
+    "--prefix"
+    "PATH"
+    ":"
+    (lib.makeBinPath [ pkgs.rustic ])
+  ];
+} ./script.nu

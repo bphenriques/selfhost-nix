@@ -79,14 +79,17 @@ let
 
   git = lib.getExe pkgs.git;
 
-  radicale-configure = (import ../../builders.nix { inherit pkgs lib; }).writeNushellApplication {
-    name = "radicale-configure";
-    runtimeInputs = [
-      pkgs.apacheHttpd
-      pkgs.coreutils
+  radicale-configure = pkgs.writers.writeNuBin "radicale-configure" {
+    makeWrapperArgs = [
+      "--prefix"
+      "PATH"
+      ":"
+      (lib.makeBinPath [
+        pkgs.apacheHttpd
+        pkgs.coreutils
+      ])
     ];
-    script = ./configure.nu;
-  };
+  } ./configure.nu;
 in
 {
   imports = [

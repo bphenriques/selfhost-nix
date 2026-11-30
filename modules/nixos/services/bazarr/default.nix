@@ -12,11 +12,7 @@ let
   apiKeySecret = "bazarr-api-key";
   exporterUnit = "prometheus-exportarr-bazarr-exporter";
 
-  builders = import ../../builders.nix { inherit pkgs lib; };
-  configure = builders.writeNushellApplication {
-    name = "bazarr-configure";
-    script = ./configure.nu;
-  };
+  configure = pkgs.writers.writeNuBin "bazarr-configure" ./configure.nu;
 
   arrSettings =
     name:
