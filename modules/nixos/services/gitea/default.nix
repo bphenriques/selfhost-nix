@@ -95,7 +95,13 @@ in
         backup = {
           package = pkgs.writeShellApplication {
             name = "backup-gitea";
-            text = ''cp -a "${config.services.gitea.repositoryRoot}/." "$OUTPUT_DIR/"'';
+            runtimeInputs = [ pkgs.sqlite ];
+            # Repositories, and the database that holds everything else: issues, accounts, keys, settings.
+            # `.backup` takes a consistent copy while gitea runs.
+            text = ''
+              cp -a "${config.services.gitea.repositoryRoot}/." "$OUTPUT_DIR/"
+              sqlite3 "${config.services.gitea.database.path}" ".backup '$OUTPUT_DIR/gitea.db'"
+            '';
           };
           after = [ "gitea.service" ];
         };
