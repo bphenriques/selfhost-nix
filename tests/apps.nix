@@ -28,6 +28,7 @@ let
     jellyfin = { };
     miniflux = { };
     open-webui = { };
+    papra = { };
     prowlarr = { };
     radarr = { };
     radicale = { };

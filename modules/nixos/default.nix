@@ -39,6 +39,7 @@
     ./services/jellyfin
     ./services/miniflux
     ./services/open-webui
+    ./services/papra
     ./services/radicale
     ./services/romm
     ./services/transmission

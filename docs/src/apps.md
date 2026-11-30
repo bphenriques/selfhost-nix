@@ -78,6 +78,16 @@ reload-loops. With an OIDC provider it federates, otherwise it keeps its own acc
 Unfree in nixpkgs, so it needs `nixpkgs.config.allowUnfree` or a predicate admitting `open-webui`. Every
 other bundled app is free software.
 
+## Papra
+
+With an OIDC provider it federates and turns off its email login. Registration stays on, because Papra
+applies it to OIDC sign-up too, so the provider's group check decides who gets an account. Without a
+provider, its login is yours to configure through `services.papra.environment`.
+
+`ocrLanguages` puts a tesseract binary with those languages on the unit's path and tells Papra to use
+them, so OCR runs offline. Left empty, Papra falls back to tesseract.js, which downloads language data on
+every start.
+
 ## WireGuard
 
 The way in. Peers are runtime state in `/var/lib/wireguard/peers.json`, owned by `wg-manage`, which
