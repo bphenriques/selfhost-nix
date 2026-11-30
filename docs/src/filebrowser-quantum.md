@@ -13,9 +13,9 @@ adapter ships inside `nixosModules.default` as `selfhost.apps.filebrowser-quantu
 
 ## Access, not storage
 
-Unchanged from the older module. A user's access is one **scope**, a path under `source.path` *the host
-arranged*. The module never creates or mounts directories, only authorizes a name at a path, so it stays
-backend-agnostic. A listed scope with no directory fails startup rather than serving an empty view.
+A user's access is one **scope**, a path under `source.path` *the host arranged*. The module never creates
+or mounts directories, only authorizes a name at a path, so it stays backend-agnostic. A listed scope with
+no directory fails startup rather than serving an empty view.
 
 The module owns the source definition rather than passing the list through, because scopes are declared
 against it and the unlisted scope is a property of the source. Exposing the list raw would split one
@@ -23,8 +23,8 @@ setting across two places.
 
 ## Auth is the edge's job
 
-Same contract as before. A trusted edge authenticates, sets `authHeader` (default `Remote-User`), and must
-strip client-supplied values. The module authorizes the name, never authenticates it.
+A trusted edge authenticates, sets `authHeader` (default `Remote-User`), and must strip client-supplied
+values. The module authorizes the name, never authenticates it.
 
 Quantum auto-creates an authenticated name it does not know, and offers no way to refuse one. Its
 `createUser` setting is marked deprecated and always true. Point `unlistedScope` at an empty directory

@@ -39,9 +39,22 @@ let
       ) (permDefaults readOnly);
     };
 
+  # Quantum keeps account-wide flags on the user and file permissions on each scope.
+  accountKeys = [
+    "api"
+    "realtime"
+    "share"
+  ];
   userList = lib.mapAttrsToList (name: u: {
     username = name;
-    inherit (u) scope admin permissions;
+    inherit (u) scope;
+    permissions = lib.getAttrs accountKeys u.permissions // {
+      inherit (u) admin;
+    };
+    scopePermissions = {
+      view = true;
+    }
+    // lib.removeAttrs u.permissions accountKeys;
   }) cfg.users;
 
   reconcileFile = pkgs.writeText "filebrowser-quantum-users.json" (
@@ -225,14 +238,16 @@ in
     ];
 
     services.filebrowser-quantum.settings = {
-      server = {
+      http = {
         # Upstream binds 0.0.0.0; this service is always meant to sit behind an edge.
         listen = lib.mkDefault "127.0.0.1";
         port = lib.mkDefault 8085;
-        database = lib.mkDefault "${cfg.stateDir}/database.db";
-        cacheDir = lib.mkDefault "${cfg.stateDir}/cache";
         # WebDAV sends a JWT as the password, so it cannot share an edge that owns the Authorization header.
         disableWebDAV = lib.mkDefault true;
+      };
+      server = {
+        database.path = lib.mkDefault "${cfg.stateDir}/filebrowser.sqlite";
+        cacheDir = lib.mkDefault "${cfg.stateDir}/cache";
         disableUpdateCheck = lib.mkDefault true;
         # Quantum chmods after creating, so UMask cannot reach new files. Group-readable keeps shares working.
         filesystem = {
@@ -264,8 +279,6 @@ in
           oidc.enabled = lib.mkDefault (cfg.loginMethod == "oidc");
         };
       };
-      # Auto-created users (proxy and OIDC alike) land here; override via settings if ever needed.
-      userDefaults.account.permissions = lib.mkDefault (permDefaults true);
     };
 
     users.users = lib.mkIf (cfg.user == "filebrowser-quantum") {
@@ -336,7 +349,7 @@ in
       }
       // hardened;
       environment = {
-        FILEBROWSER_URL = "http://${cfg.settings.server.listen}:${toString cfg.settings.server.port}";
+        FILEBROWSER_URL = "http://${cfg.settings.http.listen}:${toString cfg.settings.http.port}";
         FILEBROWSER_CONFIG_FILE = "${reconcileFile}";
         FILEBROWSER_ADMIN_USERNAME = cfg.adminUsername;
       };

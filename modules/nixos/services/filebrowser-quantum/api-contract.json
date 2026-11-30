@@ -4,7 +4,7 @@
     "post /auth/login": [],
     "get /users": [],
     "post /users": ["which", "data"],
-    "put /users": ["which", "data"],
+    "patch /users": ["which", "data"],
     "delete /users": []
   }
 }

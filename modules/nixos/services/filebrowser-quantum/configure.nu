@@ -4,7 +4,7 @@
 let base_url = $env.FILEBROWSER_URL
 let config = open $env.FILEBROWSER_CONFIG_FILE
 let admin = $env.FILEBROWSER_ADMIN_USERNAME
-let password = open --raw $"($env.CREDENTIALS_DIRECTORY)/admin-password" | str trim
+let password = open --raw $"($env.CREDENTIALS_DIRECTORY)/admin-password" | str trim | url encode
 
 def wait_ready [] {
   for attempt in 1..60 {
@@ -19,7 +19,7 @@ def wait_ready [] {
 
 # Secrets stay out of the message: a failure here is almost always the password file.
 def login [] {
-  let r = (http post $"($base_url)/api/auth/login?username=($admin)" ""
+  let r = (http post $"($base_url)/api/auth/login?username=($admin | url encode)" ""
     --headers {X-Password: $password} --full --allow-errors)
   if $r.status != 200 {
     error make {msg: $"Failed to authenticate as ($admin): ($r.status)"}
@@ -40,9 +40,9 @@ def payload [user: record] {
     username: $user.username
     loginMethod: $config.loginMethod
     scopes: [
-      {name: $config.sourceName, scope: $user.scope}
+      {name: $config.sourceName, scope: $user.scope, permissions: $user.scopePermissions}
     ]
-    permissions: ($user.permissions | merge {admin: $user.admin})
+    permissions: $user.permissions
   }
 }
 
@@ -55,12 +55,9 @@ def create_user [headers: record, user: record] {
   print $"  ($user.username): created"
 }
 
-def update_user [headers: record, user: record, id: int] {
-  let body = {
-    which: ["scopes" "permissions"]
-    data: ((payload $user) | merge {id: $id})
-  }
-  let r = (http put $"($base_url)/api/users?id=($id)" $body
+def update_user [headers: record, user: record] {
+  let body = {which: ["scopes" "permissions"], data: (payload $user)}
+  let r = (http patch $"($base_url)/api/users?username=($user.username | url encode)" $body
     --headers $headers --content-type application/json --full --allow-errors)
   if $r.status not-in [200, 201, 204] {
     error make {msg: $"Failed to update ($user.username): ($r.status) - ($r.body)"}
@@ -68,8 +65,8 @@ def update_user [headers: record, user: record, id: int] {
   print $"  ($user.username): updated"
 }
 
-def delete_user [headers: record, username: string, id: int] {
-  let r = http delete $"($base_url)/api/users?id=($id)" --headers $headers --full --allow-errors
+def delete_user [headers: record, username: string] {
+  let r = http delete $"($base_url)/api/users?username=($username | url encode)" --headers $headers --full --allow-errors
   if $r.status not-in [200, 204] {
     error make {msg: $"Failed to delete ($username): ($r.status) - ($r.body)"}
   }
@@ -84,24 +81,22 @@ def main [] {
     X-Password: $password
   }
 
-  let declared = $config.users | reduce --fold {} {|u, acc| $acc | merge {($u.username): $u}}
+  let declared = $config.users | get username
   # Only accounts of the declared login method are ours; the admin logs in with a password.
-  let existing = (get_users $headers
-    | where loginMethod == $config.loginMethod
-    | reduce --fold {} {|u, acc| $acc | merge {($u.username): $u.id}})
+  let existing = get_users $headers | where loginMethod == $config.loginMethod | get username
 
   print "Reconciling users..."
   for user in $config.users {
-    if $user.username in $existing {
-      update_user $headers $user ($existing | get $user.username)
-    } else {
+    if $user.username not-in $existing {
       create_user $headers $user
     }
+    # Create applies Quantum's defaults over the payload's permissions, so only an update sets them.
+    update_user $headers $user
   }
   # Dropping a user from the config revokes their access, so the reconcile deletes as well as creates.
-  for name in ($existing | columns) {
-    if not ($name in $declared) {
-      delete_user $headers $name ($existing | get $name)
+  for name in $existing {
+    if $name not-in $declared {
+      delete_user $headers $name
     }
   }
   print "FileBrowser configuration complete"

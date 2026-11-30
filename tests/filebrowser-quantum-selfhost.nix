@@ -59,5 +59,6 @@ pkgs.testers.runNixOSTest {
       assert users["admin"]["loginMethod"] == "proxy", users["admin"]
       assert [s["scope"] for s in users["admin"]["scopes"]] == ["/admin"], users["admin"]
       assert users["admin"]["permissions"]["admin"], users["admin"]
+      assert not users["admin"]["scopes"][0]["permissions"]["create"], users["admin"]
     '';
 }

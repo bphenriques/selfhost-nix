@@ -89,7 +89,7 @@ in
         adminPasswordFile = cfg.runtimeSecrets.filebrowser-quantum-admin-password.path;
         loginMethod = if federated then "oidc" else "proxy";
         unlistedScope = lib.mkDefault unlistedScope;
-        settings.server = {
+        settings.http = {
           listen = serviceCfg.host;
           inherit (serviceCfg) port;
         };

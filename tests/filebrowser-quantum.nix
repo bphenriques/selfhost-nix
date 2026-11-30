@@ -12,7 +12,7 @@ pkgs.testers.runNixOSTest {
       "d /srv/files 0755 filebrowser-quantum filebrowser-quantum -"
       "d /srv/files/alice 0700 filebrowser-quantum filebrowser-quantum -"
       "d /srv/files/empty 0555 filebrowser-quantum filebrowser-quantum -"
-      "f /run/fbq-admin-password 0400 filebrowser-quantum filebrowser-quantum - deadbeefcafe"
+      "f /run/fbq-admin-password 0400 filebrowser-quantum filebrowser-quantum - dead+beef&cafe"
     ];
 
     services.filebrowser-quantum = {
@@ -24,7 +24,7 @@ pkgs.testers.runNixOSTest {
         scope = "/alice";
         readOnly = false;
       };
-      settings.server = {
+      settings.http = {
         listen = "127.0.0.1";
         port = 8095;
       };
@@ -44,7 +44,7 @@ pkgs.testers.runNixOSTest {
     # Login is rate-limited to a burst of 8 per IP, and the reconciler spends some on its own runs,
     # so the admin token is minted once and reused.
     auth = '-H "Authorization: Bearer %s"' % machine.succeed(
-        f'curl -sf -X POST -H "X-Password: deadbeefcafe" "{base}/api/auth/login?username={admin}"'
+        f'curl -sf -X POST -H "X-Password: dead%2Bbeef%26cafe" "{base}/api/auth/login?username={admin}"'
     ).strip()
 
     def users():
@@ -54,7 +54,7 @@ pkgs.testers.runNixOSTest {
     alice = users()["alice"]
     assert alice["loginMethod"] == "proxy", alice
     assert [s["scope"] for s in alice["scopes"]] == ["/alice"], alice
-    assert alice["permissions"]["create"] and alice["permissions"]["modify"], alice
+    assert alice["scopes"][0]["permissions"]["create"] and alice["scopes"][0]["permissions"]["modify"], alice
     assert not alice["permissions"]["admin"], alice
 
     # The admin is a password account, so the proxy header cannot assume it however trusted it looks.
@@ -64,7 +64,9 @@ pkgs.testers.runNixOSTest {
     machine.succeed(f'curl -sf -X POST -H "Remote-User: mallory" "{base}/api/auth/login?username=mallory"')
     mallory = users()["mallory"]
     assert [s["scope"] for s in mallory["scopes"]] == ["/empty"], mallory
-    assert not mallory["permissions"]["create"], mallory
+    p = mallory["scopes"][0]["permissions"]
+    assert p["view"] and p["download"] and not (p["create"] or p["modify"] or p["delete"]), mallory
+    assert not (mallory["permissions"]["api"] or mallory["permissions"]["share"] or mallory["permissions"]["admin"]), mallory
 
     # Reconciling removes proxy accounts the config does not declare, and keeps the ones it does.
     machine.systemctl("restart filebrowser-quantum-configure.service")
