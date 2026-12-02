@@ -28,6 +28,7 @@
     ./services/arr
     ./services/bazarr
     ./services/bentopdf
+    ./services/cleanuparr
     ./services/coturn
     ./services/couchdb
     ./services/desec

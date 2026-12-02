@@ -15,6 +15,7 @@ let
   apps = {
     bazarr.apiKeyFile = stub;
     bentopdf = { };
+    cleanuparr = { };
     coturn = { };
     couchdb = { };
     desec = {

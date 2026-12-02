@@ -1,6 +1,6 @@
 # Media automation
 
-The `*arr` apps (`apps.radarr`, `apps.sonarr`, `apps.prowlarr`, `apps.bazarr`) follow one rule that shapes
+The `*arr` apps (`apps.radarr`, `apps.sonarr`, `apps.prowlarr`, `apps.bazarr`, `apps.cleanuparr`) follow one rule that shapes
 the whole design: **the framework wires the plumbing, and never configures a source.**
 
 ## The boundary
@@ -46,6 +46,11 @@ pass through the store. No provider is named anywhere in the framework.
 
 `languageProfiles` defaults to empty, and Bazarr with no profile downloads nothing — so wanting subtitles
 at all is an explicit choice you make, not one the framework makes for you.
+
+`apps.cleanuparr` clears failed, stalled and malicious downloads from the queue. It links the local Sonarr,
+Radarr and Transmission when those apps run. Cleanuparr has no API key, so the reconcile logs in as a
+generated provisioning account, which is also the UI login behind forward-auth. Each cleaner
+(`failedImportMaxStrikes`, `malwareBlocklistUrl`, `stallRule`) stays off until you set it.
 
 ## Failure visibility
 

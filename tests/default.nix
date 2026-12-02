@@ -137,6 +137,7 @@ in
   vm-miniflux = runTest ./miniflux.nix;
   vm-arr = runTest ./arr-vm.nix;
   vm-bazarr = runTest ./bazarr.nix;
+  vm-cleanuparr = runTest ./cleanuparr.nix;
   vm-immich = runTest ./immich.nix;
   vm-jellyfin = runTest ./jellyfin.nix;
   vm-shares = runTest ./shares-vm.nix;
