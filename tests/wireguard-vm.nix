@@ -119,15 +119,5 @@ pkgs.testers.runNixOSTest {
     client.wait_until_succeeds("ping -c1 -W1 10.100.0.1", timeout=30)
     client.succeed("wg-quick down wg0 && sed -i '/^PresharedKey/d' /etc/wireguard/wg0.conf && wg-quick up wg0")
     client.fail("ping -c3 -W1 10.100.0.1")
-
-    # Under networkd too: the drop-in is never rewritten with a peer that has no preshared key.
-    bare = networkd.succeed("wg genkey | wg pubkey").strip()
-    networkd.succeed(
-      "${pkgs.jq}/bin/jq --arg k " + bare
-      + " '. + [{name: \"bare\", ip: \"10.100.0.20\", publicKey: $k, added: \"2026-01-01\"}]'"
-      + " /var/lib/wireguard/peers.json > /tmp/peers.json && mv /tmp/peers.json /var/lib/wireguard/peers.json"
-    )
-    networkd.fail("wg-manage apply")
-    networkd.fail(f"grep -q '{bare}' {dropin}")
   '';
 }

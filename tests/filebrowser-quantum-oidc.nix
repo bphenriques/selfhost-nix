@@ -34,7 +34,6 @@ assert check "oidc method is enabled" oidc.enabled;
 assert check "registers the callback Quantum actually serves" (
   entry.access.oidc.callbackURLs == [ "${entry.publicUrl}/api/auth/oidc/callback" ]
 );
-# Quantum derives the callback's scheme from X-Forwarded-Proto only when trusted; otherwise it sends http.
 assert check "builds the callback from the ingress's https" fb.settings.http.trustProxyHeaders;
 assert check "points at the active provider" (oidc.issuerUrl == cfg.selfhost.auth.oidc.provider.issuerUrl);
 # Without this the declared groups are decorative: under `oidc` the framework leaves enforcement to
