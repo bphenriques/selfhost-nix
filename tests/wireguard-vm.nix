@@ -56,7 +56,7 @@ pkgs.testers.runNixOSTest {
     machine.succeed("systemctl restart wireguard-wg0.service")
     machine.wait_until_succeeds("wg show wg0 allowed-ips | grep -q '10.100.0.16/32'", timeout=30)
     machine.succeed("wg show wg0 allowed-ips | grep -q '10.100.0.2/32'")
-    machine.fail("wg show wg0 preshared-keys | grep -q '(none)'")
+    assert machine.succeed("wg show wg0 preshared-keys | grep -vc '(none)'").strip() == "2"
     assert machine.succeed("stat -c '%a' /var/lib/wireguard/peers.json").strip() == "600"
 
     # apply is also the only thing that drops a peer nobody registered.
@@ -71,6 +71,16 @@ pkgs.testers.runNixOSTest {
     machine.succeed("wg-manage apply")
     machine.fail("wg show wg0 allowed-ips | grep -q '10.100.0.16/32'")
     machine.succeed("wg show wg0 allowed-ips | grep -q '10.100.0.2/32'")
+
+    # A peer registered before preshared keys is applied without one.
+    legacy = machine.succeed("wg genkey | wg pubkey").strip()
+    machine.succeed(
+      "${pkgs.jq}/bin/jq --arg k " + legacy
+      + " '. + [{name: \"legacy\", ip: \"10.100.0.20\", publicKey: $k, added: \"2026-01-01\"}]'"
+      + " /var/lib/wireguard/peers.json > /tmp/peers.json && mv /tmp/peers.json /var/lib/wireguard/peers.json"
+      + " && wg-manage apply"
+    )
+    machine.succeed(f"wg show wg0 preshared-keys | grep '{legacy}' | grep -q '(none)'")
 
     # An absent peer file means leave the interface alone, not wipe it.
     machine.succeed("mv /var/lib/wireguard/peers.json /var/lib/wireguard/peers.json.bak")
@@ -99,7 +109,7 @@ pkgs.testers.runNixOSTest {
     networkd.succeed("wg-manage add client --full-access --conf > /tmp/client.conf")
     networkd.succeed(f"grep -q '^PresharedKey=' {dropin}")
     assert networkd.succeed(f"stat -c '%a %G' {dropin}").strip() == "640 systemd-network"
-    networkd.wait_until_fails("wg show wg0 preshared-keys | grep -q '(none)'", timeout=30)
+    networkd.wait_until_succeeds("[ $(wg show wg0 preshared-keys | grep -vc '(none)') = 1 ]", timeout=30)
 
     # A real client handshakes with the rendered config, and fails once its preshared key is gone.
     conf = networkd.succeed("sed -e 's/^Endpoint = .*:/Endpoint = networkd:/' -e '/^DNS/d' /tmp/client.conf")
@@ -125,6 +135,6 @@ pkgs.testers.runNixOSTest {
       + " && wg-quick up wg0"
     )
     client.wait_until_succeeds("ping -c1 -W1 10.100.0.1", timeout=30)
-    assert "false" in networkd.succeed("wg-manage status")
+    networkd.succeed("wg-manage status | grep legacy | grep -q false")
   '';
 }

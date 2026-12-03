@@ -198,7 +198,7 @@ def main [] {
 
   add <name> [--full-access] [--conf]   Mint a keypair, bring the peer up, render its QR
   remove <name>                         Cut a peer and forget it
-  status                                Peers, tier, last handshake, plus anything live and unregistered
+  status                                Peers, tier, preshared key, last handshake, plus anything live and unregistered
   apply                                 Re-sync the peer file onto the interface; runs at boot
 
   --full-access allocates from the full-access block, which reaches the LAN. Every other address
