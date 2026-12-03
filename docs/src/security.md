@@ -119,7 +119,8 @@ leaves its old snapshots outside every scope, to be removed by id.
 connect, and it is not in your repo. The app's backup hook covers it. The server private key is
 deliberately left out, so restoring the file gets every device its address and public key back while the
 server presents a new one: each client then needs its `[Peer] PublicKey` edited, not a re-enrolment.
-The preshared keys live in the same file and restore with it.
+The preshared keys live in the same file, so the backup holds them too, encrypted like the rest. A leak of it alone
+still cannot stand up the tunnel, but would drop that peer's post-quantum layer.
 
 **What is NOT in them.** Runtime secrets (`/var/lib/homelab-secrets`) and OIDC credentials are not backed up
 unless you explicitly add them as a binding. Two things you must hold **out-of-band**, or the rest is
