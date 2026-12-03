@@ -109,6 +109,10 @@ alice-phone is live at 10.100.0.16.
 then a live credential, which the restricted tier is what bounds. Nothing is stored beyond the peer
 file, so losing the output means adding again, the same answer as a lost phone.
 
+Each peer also gets a preshared key, which WireGuard mixes into the handshake, so a recorded session
+stays private even if Curve25519 falls later. `status` shows which peers predate it; re-adding one gives
+it a key.
+
 The server mints the keypair, so a client private key does exist here for as long as it takes to render
 the QR. That is a deliberate trade for one command over an enrolment round-trip, and it holds because
 the admin already has root on this host. Generate the key on the device and add its public key to the

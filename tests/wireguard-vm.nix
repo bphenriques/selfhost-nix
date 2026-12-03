@@ -24,6 +24,10 @@ pkgs.testers.runNixOSTest {
     imports = [ wireguard ];
     networking.useNetworkd = true;
   };
+  nodes.client = {
+    environment.systemPackages = [ pkgs.wireguard-tools ];
+    networking.firewall.enable = false;
+  };
 
   testScript = ''
     machine.wait_for_unit("wireguard-apply-peers.service")
@@ -52,6 +56,8 @@ pkgs.testers.runNixOSTest {
     machine.succeed("systemctl restart wireguard-wg0.service")
     machine.wait_until_succeeds("wg show wg0 allowed-ips | grep -q '10.100.0.16/32'", timeout=30)
     machine.succeed("wg show wg0 allowed-ips | grep -q '10.100.0.2/32'")
+    machine.fail("wg show wg0 preshared-keys | grep -q '(none)'")
+    assert machine.succeed("stat -c '%a' /var/lib/wireguard/peers.json").strip() == "600"
 
     # apply is also the only thing that drops a peer nobody registered.
     stray = machine.succeed("wg genkey | wg pubkey").strip()
@@ -87,5 +93,38 @@ pkgs.testers.runNixOSTest {
 
     networkd.succeed("wg-manage remove mine")
     networkd.wait_until_fails("wg show wg0 allowed-ips | grep -q '10.100.0.2/32'", timeout=30)
+
+    # The drop-in carries the preshared keys, so only networkd may read it.
+    dropin = "/run/systemd/network/40-wg0.netdev.d/peers.conf"
+    networkd.succeed("wg-manage add client --full-access --conf > /tmp/client.conf")
+    networkd.succeed(f"grep -q '^PresharedKey=' {dropin}")
+    assert networkd.succeed(f"stat -c '%a %G' {dropin}").strip() == "640 systemd-network"
+    networkd.wait_until_fails("wg show wg0 preshared-keys | grep -q '(none)'", timeout=30)
+
+    # A real client handshakes with the rendered config, and fails once its preshared key is gone.
+    conf = networkd.succeed("sed -e 's/^Endpoint = .*:/Endpoint = networkd:/' -e '/^DNS/d' /tmp/client.conf")
+    client.succeed(f"mkdir -p /etc/wireguard && cat > /etc/wireguard/wg0.conf <<'EOF'\n{conf}EOF")
+    client.succeed("chmod 600 /etc/wireguard/wg0.conf && wg-quick up wg0")
+    client.wait_until_succeeds("ping -c1 -W1 10.100.0.1", timeout=30)
+    client.succeed("wg-quick down wg0 && sed -i '/^PresharedKey/d' /etc/wireguard/wg0.conf && wg-quick up wg0")
+    client.fail("ping -c3 -W1 10.100.0.1")
+
+    # A peer registered before preshared keys keeps connecting without one.
+    networkd.succeed("wg-manage remove client")
+    legacy_priv = client.succeed("wg genkey").strip()
+    legacy_pub = client.succeed(f"echo {legacy_priv} | wg pubkey").strip()
+    networkd.succeed(
+      "${pkgs.jq}/bin/jq --arg k " + legacy_pub
+      + " '. + [{name: \"legacy\", ip: \"10.100.0.4\", publicKey: $k, added: \"2026-01-01\"}]'"
+      + " /var/lib/wireguard/peers.json > /tmp/peers.json && mv /tmp/peers.json /var/lib/wireguard/peers.json"
+      + " && wg-manage apply"
+    )
+    client.succeed(
+      "wg-quick down wg0"
+      + f" && sed -i -e 's|^PrivateKey = .*|PrivateKey = {legacy_priv}|' -e 's|^Address = .*|Address = 10.100.0.4/32|' /etc/wireguard/wg0.conf"
+      + " && wg-quick up wg0"
+    )
+    client.wait_until_succeeds("ping -c1 -W1 10.100.0.1", timeout=30)
+    assert "false" in networkd.succeed("wg-manage status")
   '';
 }

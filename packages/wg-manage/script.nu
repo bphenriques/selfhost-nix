@@ -20,6 +20,7 @@ def load_peers [] { if ($cfg.peersFile | path exists) { open $cfg.peersFile } el
 # Rename rather than truncate: a torn write here leaves nobody able to connect after the next boot.
 def save_peers [peers: list] {
   let tmp = $"($cfg.peersFile).tmp"
+  ^install -m 0600 /dev/null $tmp
   $peers | to json | save -f $tmp
   mv -f $tmp $cfg.peersFile
 }
@@ -29,14 +30,29 @@ def save_peers [peers: list] {
 def sync_peers [] {
   let peers = (load_peers)
   if $cfg.peersDropIn != null {
-    $peers
-    | each {|p| $"[WireGuardPeer]\nPublicKey=($p.publicKey)\nAllowedIPs=($p.ip)/32\n" }
-    | str join "\n"
-    | save -f $cfg.peersDropIn
+    let body = (
+      $peers
+      | each {|p|
+        let psk = (if ($p.presharedKey? | is-not-empty) { $"PresharedKey=($p.presharedKey)\n" } else { "" })
+        $"[WireGuardPeer]\nPublicKey=($p.publicKey)\n($psk)AllowedIPs=($p.ip)/32\n"
+      }
+      | str join "\n"
+    )
+    # It carries the preshared keys, and networkd reads it as systemd-network.
+    let tmp = $"($cfg.peersDropIn).tmp"
+    ^install -m 0640 -g systemd-network /dev/null $tmp
+    $body | save -f $tmp
+    mv -f $tmp $cfg.peersDropIn
     networkctl reload
   } else {
     let live = (try { wg show $cfg.interface peers | lines | where {|l| $l != "" } } catch { [] })
-    for p in $peers { wg set $cfg.interface peer $p.publicKey allowed-ips $"($p.ip)/32" }
+    for p in $peers {
+      if ($p.presharedKey? | is-not-empty) {
+        $p.presharedKey | wg set $cfg.interface peer $p.publicKey preshared-key /dev/stdin allowed-ips $"($p.ip)/32"
+      } else {
+        wg set $cfg.interface peer $p.publicKey preshared-key /dev/null allowed-ips $"($p.ip)/32"
+      }
+    }
     let keys = ($peers | get -o publicKey)
     for k in $live { if $k not-in $keys { wg set $cfg.interface peer $k remove } }
   }
@@ -80,7 +96,7 @@ def allowed_ips_for [ip: string] {
   if (in_subnet $ip $cfg.fullAccessSubnet) { $cfg.allowedIPs.full } else { $cfg.allowedIPs.restricted }
 }
 
-def render_conf [priv_key: string, ip: string] {
+def render_conf [priv_key: string, psk: string, ip: string] {
   $"[Interface]
 PrivateKey = ($priv_key)
 Address = ($ip)/32
@@ -88,6 +104,7 @@ DNS = ($cfg.dns)
 
 [Peer]
 PublicKey = (server_pubkey)
+PresharedKey = ($psk)
 Endpoint = ($cfg.endpoint)
 AllowedIPs = (allowed_ips_for $ip)
 PersistentKeepalive = 25
@@ -96,7 +113,7 @@ PersistentKeepalive = 25
 
 # The name is the handle `revoke` takes, so it has to be unique and unambiguous. wg keys a peer by its
 # public key, so a reused one silently becomes a single peer at whichever address was written last.
-def register [name: string, ip: string, pubkey: string] {
+def register [name: string, ip: string, pubkey: string, psk: string] {
   if $name !~ '^[a-z0-9][a-z0-9-]*$' {
     error make {msg: $"($name) is not a peer name: lowercase alphanumerics and dashes"}
   }
@@ -104,7 +121,7 @@ def register [name: string, ip: string, pubkey: string] {
   if ($peers | any {|p| $p.name == $name }) { error make {msg: $"($name) is already registered"} }
   if ($peers | any {|p| $p.ip == $ip }) { error make {msg: $"($ip) is already taken"} }
   if ($peers | any {|p| $p.publicKey == $pubkey }) { error make {msg: $"($pubkey) is already registered"} }
-  save_peers ($peers | append {name: $name, ip: $ip, publicKey: $pubkey, added: (date now | format date "%Y-%m-%d")})
+  save_peers ($peers | append {name: $name, ip: $ip, publicKey: $pubkey, presharedKey: $psk, added: (date now | format date "%Y-%m-%d")})
   sync_peers
 }
 
@@ -115,9 +132,10 @@ def "main add" [name: string, --full-access, --conf] {
   require_root
   let addr = (next_ip $full_access)
   let priv = (wg genkey | str trim)
-  register $name $addr ($priv | wg pubkey | str trim)
+  let psk = (wg genpsk | str trim)
+  register $name $addr ($priv | wg pubkey | str trim) $psk
   print -e $"($name) is live at ($addr)."
-  if $conf { render_conf $priv $addr } else { render_conf $priv $addr | qrencode -t ANSIUTF8 }
+  if $conf { render_conf $priv $psk $addr } else { render_conf $priv $psk $addr | qrencode -t ANSIUTF8 }
 }
 
 # Forget before cutting. The other order means a failed write leaves the peer in the file, and the next
@@ -167,6 +185,7 @@ def "main status" [] {
       peer: $p.name
       ip: $p.ip
       access: (if (in_subnet $p.ip $cfg.fullAccessSubnet) { "lan" } else { "server" })
+      psk: ($p.presharedKey? | is-not-empty)
       handshake: (if $raw == null { "unknown" } else if $ago == null { "never" } else { $ago * 1sec })
     }
   }
