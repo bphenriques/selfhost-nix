@@ -92,6 +92,8 @@ in
         settings.http = {
           listen = serviceCfg.host;
           inherit (serviceCfg) port;
+          # Only the ingress reaches it. Untrusted, Quantum 2.0 builds the OIDC callback with the request's http scheme.
+          trustProxyHeaders = true;
         };
       };
 
