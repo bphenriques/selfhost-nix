@@ -29,13 +29,15 @@ def save_peers [peers: list] {
 # networkd itself re-applies them whenever it restarts instead of replacing them with none.
 def sync_peers [] {
   let peers = (load_peers)
+  # Fails closed: a hand-written peer without one would connect on Curve25519 alone.
+  let bare = ($peers | where {|p| $p.presharedKey? | is-empty } | get -o name)
+  if ($bare | is-not-empty) {
+    error make {msg: $"No preshared key for ($bare | str join ', '): remove each and add it again"}
+  }
   if $cfg.peersDropIn != null {
     let body = (
       $peers
-      | each {|p|
-        let psk = (if ($p.presharedKey? | is-not-empty) { $"PresharedKey=($p.presharedKey)\n" } else { "" })
-        $"[WireGuardPeer]\nPublicKey=($p.publicKey)\n($psk)AllowedIPs=($p.ip)/32\n"
-      }
+      | each {|p| $"[WireGuardPeer]\nPublicKey=($p.publicKey)\nPresharedKey=($p.presharedKey)\nAllowedIPs=($p.ip)/32\n" }
       | str join "\n"
     )
     # It carries the preshared keys, and networkd reads it as systemd-network.
@@ -47,11 +49,7 @@ def sync_peers [] {
   } else {
     let live = (try { wg show $cfg.interface peers | lines | where {|l| $l != "" } } catch { [] })
     for p in $peers {
-      if ($p.presharedKey? | is-not-empty) {
-        $p.presharedKey | wg set $cfg.interface peer $p.publicKey preshared-key /dev/stdin allowed-ips $"($p.ip)/32"
-      } else {
-        wg set $cfg.interface peer $p.publicKey preshared-key /dev/null allowed-ips $"($p.ip)/32"
-      }
+      $p.presharedKey | wg set $cfg.interface peer $p.publicKey preshared-key /dev/stdin allowed-ips $"($p.ip)/32"
     }
     let keys = ($peers | get -o publicKey)
     for k in $live { if $k not-in $keys { wg set $cfg.interface peer $k remove } }
@@ -185,7 +183,6 @@ def "main status" [] {
       peer: $p.name
       ip: $p.ip
       access: (if (in_subnet $p.ip $cfg.fullAccessSubnet) { "lan" } else { "server" })
-      psk: ($p.presharedKey? | is-not-empty)
       handshake: (if $raw == null { "unknown" } else if $ago == null { "never" } else { $ago * 1sec })
     }
   }
@@ -198,7 +195,7 @@ def main [] {
 
   add <name> [--full-access] [--conf]   Mint a keypair, bring the peer up, render its QR
   remove <name>                         Cut a peer and forget it
-  status                                Peers, tier, preshared key, last handshake, plus anything live and unregistered
+  status                                Peers, tier, last handshake, plus anything live and unregistered
   apply                                 Re-sync the peer file onto the interface; runs at boot
 
   --full-access allocates from the full-access block, which reaches the LAN. Every other address

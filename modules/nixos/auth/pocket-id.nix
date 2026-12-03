@@ -90,6 +90,7 @@ in
         displayName = "Pocket-ID";
         internalName = "PocketID";
         issuerUrl = serviceCfg.publicUrl;
+        signingAlgorithm = lib.mkDefault "RS256";   # what Pocket-ID generates; `pocket-id key-rotate --alg` changes it
       };
 
       auth.oidc.systemd = {

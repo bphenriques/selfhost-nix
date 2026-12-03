@@ -86,7 +86,7 @@ in
           clientId._secret = serviceCfg.access.oidc.id.file;
           clientSecret._secret = serviceCfg.access.oidc.secret.file;
           scope = lib.mkDefault "openid email profile";
-          signingAlgorithm = lib.mkDefault "RS256";
+          signingAlgorithm = lib.mkDefault oidcCfg.provider.signingAlgorithm;
           buttonText = lib.mkDefault "Login with ${oidcCfg.provider.displayName}";
           # OIDC only authenticates: Immich links a login to the declared account by email.
           autoRegister = lib.mkDefault false;

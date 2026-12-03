@@ -140,6 +140,8 @@ in
           SSH_LISTEN_HOST = "0.0.0.0";
           SSH_LISTEN_PORT = app.ssh.port;
           SSH_PORT = app.ssh.port;
+          # The built-in server never reads it; written, it lets each user key into the host's sshd as gitea.
+          SSH_CREATE_AUTHORIZED_KEYS_FILE = false;
         };
         service = {
           DISABLE_REGISTRATION = true;

@@ -46,6 +46,12 @@ in
         description = "OIDC issuer URL (e.g. https://auth.example.com). Left undefined until a provider sets it, which is what `active` reads.";
       };
 
+      signingAlgorithm = lib.mkOption {
+        type = lib.types.str;
+        example = "ES384";
+        description = "JWS algorithm of the provider's ID-token key, for clients that pin it rather than read discovery (Immich). Must match the key.";
+      };
+
       discoveryUrl = lib.mkOption {
         type = lib.types.str;
         default = "${cfg.provider.issuerUrl}/.well-known/openid-configuration";

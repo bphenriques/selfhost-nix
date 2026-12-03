@@ -72,15 +72,16 @@ pkgs.testers.runNixOSTest {
     machine.fail("wg show wg0 allowed-ips | grep -q '10.100.0.16/32'")
     machine.succeed("wg show wg0 allowed-ips | grep -q '10.100.0.2/32'")
 
-    # A peer registered before preshared keys is applied without one.
-    legacy = machine.succeed("wg genkey | wg pubkey").strip()
+    # A hand-written peer without a preshared key is refused, and never reaches the interface.
+    bare = machine.succeed("wg genkey | wg pubkey").strip()
     machine.succeed(
-      "${pkgs.jq}/bin/jq --arg k " + legacy
-      + " '. + [{name: \"legacy\", ip: \"10.100.0.20\", publicKey: $k, added: \"2026-01-01\"}]'"
+      "${pkgs.jq}/bin/jq --arg k " + bare
+      + " '. + [{name: \"bare\", ip: \"10.100.0.20\", publicKey: $k, added: \"2026-01-01\"}]'"
       + " /var/lib/wireguard/peers.json > /tmp/peers.json && mv /tmp/peers.json /var/lib/wireguard/peers.json"
-      + " && wg-manage apply"
     )
-    machine.succeed(f"wg show wg0 preshared-keys | grep '{legacy}' | grep -q '(none)'")
+    machine.fail("wg-manage apply")
+    machine.fail(f"wg show wg0 peers | grep -q '{bare}'")
+    machine.succeed("wg-manage remove bare")
 
     # An absent peer file means leave the interface alone, not wipe it.
     machine.succeed("mv /var/lib/wireguard/peers.json /var/lib/wireguard/peers.json.bak")
@@ -119,22 +120,14 @@ pkgs.testers.runNixOSTest {
     client.succeed("wg-quick down wg0 && sed -i '/^PresharedKey/d' /etc/wireguard/wg0.conf && wg-quick up wg0")
     client.fail("ping -c3 -W1 10.100.0.1")
 
-    # A peer registered before preshared keys keeps connecting without one.
-    networkd.succeed("wg-manage remove client")
-    legacy_priv = client.succeed("wg genkey").strip()
-    legacy_pub = client.succeed(f"echo {legacy_priv} | wg pubkey").strip()
+    # Under networkd too: the drop-in is never rewritten with a peer that has no preshared key.
+    bare = networkd.succeed("wg genkey | wg pubkey").strip()
     networkd.succeed(
-      "${pkgs.jq}/bin/jq --arg k " + legacy_pub
-      + " '. + [{name: \"legacy\", ip: \"10.100.0.4\", publicKey: $k, added: \"2026-01-01\"}]'"
+      "${pkgs.jq}/bin/jq --arg k " + bare
+      + " '. + [{name: \"bare\", ip: \"10.100.0.20\", publicKey: $k, added: \"2026-01-01\"}]'"
       + " /var/lib/wireguard/peers.json > /tmp/peers.json && mv /tmp/peers.json /var/lib/wireguard/peers.json"
-      + " && wg-manage apply"
     )
-    client.succeed(
-      "wg-quick down wg0"
-      + f" && sed -i -e 's|^PrivateKey = .*|PrivateKey = {legacy_priv}|' -e 's|^Address = .*|Address = 10.100.0.4/32|' /etc/wireguard/wg0.conf"
-      + " && wg-quick up wg0"
-    )
-    client.wait_until_succeeds("ping -c1 -W1 10.100.0.1", timeout=30)
-    networkd.succeed("wg-manage status | grep legacy | grep -q false")
+    networkd.fail("wg-manage apply")
+    networkd.fail(f"grep -q '{bare}' {dropin}")
   '';
 }
