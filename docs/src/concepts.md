@@ -91,6 +91,9 @@ One value, not a set of flags, because these are alternatives: a service is gate
 two put the framework in the request path, so only they enforce `access.allowedGroups` (empty = any
 authenticated user). Under the other two the warning tells you the groups are decorative.
 
+There is no default. An entry with a port must name its model, so nothing goes up ungated by omission.
+An entry with no port is `native`, since nobody connects to it. Bundled apps state their own.
+
 The model also decides whether a route appears at all. `forwardAuth` is the one model where the service
 can authenticate *nobody* on its own, so it is routed only while a forward-auth provider is active â
 without one it stays on localhost instead of going up unguarded. The rest carry their own login and route

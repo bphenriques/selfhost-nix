@@ -154,7 +154,7 @@ in
         port = lib.mkDefault 8096;
         healthcheck.path = "/health";
         storage.users = [ config.services.jellyfin.user ];
-        # Off: Jellyfin authenticates its own clients, and native apps cannot pass a forward-auth gateway.
+        access.model = "native"; # native apps cannot pass a forward-auth gateway
       };
 
       # Never reconciled after the wizard, so a lost file fails loudly. Restore it or reset the password in Jellyfin.

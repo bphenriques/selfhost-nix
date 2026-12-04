@@ -26,6 +26,9 @@ let
         && (config.access.model != "forwardAuth" || cfg.auth.forwardAuth.active)
       );
 
+      # Nobody connects to an entry with no HTTP backend, so the framework manages no login for it.
+      config.access.model = lib.mkIf (config.backend == null && !options.port.isDefined) (lib.mkDefault "native");
+
       # Probe only owned sockets: a borrowed one would raise a second alert for the same outage.
       config.integrations.monitoring.healthcheck = lib.mkDefault config.ownsBackend;
 
@@ -122,8 +125,7 @@ let
             "native"
             "open"
           ];
-          default = "native";
-          description = "Who authenticates its users: `oidc`, `forwardAuth`, `native` or `open` (see the Authentication section of the concepts chapter).";
+          description = "Who authenticates its users: `oidc`, `forwardAuth`, `native` or `open` (see the Authentication section of the concepts chapter). Required for an entry with a port.";
         };
 
         # Access control policy (consumed by whichever auth mechanism is active). Empty = any authenticated user.

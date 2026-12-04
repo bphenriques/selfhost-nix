@@ -84,6 +84,7 @@ in
         subdomain = lib.mkDefault "auth";
         port = lib.mkDefault 8094;
         healthcheck.path = "/health";
+        access.model = "native"; # the provider signs users in itself
       };
 
       auth.oidc.provider = {

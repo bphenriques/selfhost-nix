@@ -8,11 +8,13 @@ let
       services.foo = {
         displayName = "Foo";
         port = 9001;
+        access.model = "open";
         integrations.homepage.group = "Media";
       };
       services.bar = {
         displayName = "Bar";
         port = 9002;
+        access.model = "open";
         integrations.homepage.enable = false; # opts out
       };
       external.nas = {

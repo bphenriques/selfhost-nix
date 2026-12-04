@@ -11,9 +11,15 @@ let
       # No HTTP backend at all — the case concepts.md invites for a UDP daemon.
       services.udp-daemon.systemdServices = [ "udp-daemon" ];
       # Owns a socket.
-      services.owner.port = 9101;
+      services.owner = {
+        port = 9101;
+        access.model = "open";
+      };
       # Borrows the owner's socket to put a second hostname on one process, as radicale-dav does.
-      services.borrower.backend = "owner";
+      services.borrower = {
+        backend = "owner";
+        access.model = "open";
+      };
     };
   };
 
@@ -27,6 +33,7 @@ in
 assert check "udp-daemon" "must not be routed" (!(entry "udp-daemon").ingress.enable);
 assert check "udp-daemon" "must not be healthchecked" (!(entry "udp-daemon").integrations.monitoring.healthcheck);
 assert check "udp-daemon" "owns no backend" (!(entry "udp-daemon").ownsBackend);
+assert check "udp-daemon" "needs no access model of its own" ((entry "udp-daemon").access.model == "native");
 
 # Owns its socket: routed, probed, and the one counted for collisions.
 assert check "owner" "must be routed" (entry "owner").ingress.enable;

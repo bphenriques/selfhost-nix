@@ -52,6 +52,7 @@ let
       selfhost.services.hello = {
         displayName = "Hello world";
         port = 8080;
+        access.model = "open";
       };
       systemd.services.hello-backend = {
         description = "Hello-world backend";

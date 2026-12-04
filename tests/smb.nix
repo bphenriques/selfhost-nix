@@ -26,6 +26,7 @@ let
       # A registered service that needs the media mount makes it a "dependent" share.
       services.gallery = {
         port = 8080;
+        access.model = "open";
         ingress.enable = false;
         storage.mounts = [
           "media"
@@ -39,6 +40,7 @@ let
       # Same mounts, no users: a unit running as root needs no grant.
       services.viewer = {
         port = 8081;
+        access.model = "open";
         ingress.enable = false;
         storage.mounts = [ "media" ];
       };
