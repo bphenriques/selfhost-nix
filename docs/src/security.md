@@ -14,6 +14,8 @@ the split.
   never silently replaced.
 - **The edge is the only public surface for HTTP.** Services bind `127.0.0.1`, and the reverse proxy fronts them.
   Jellyfin binds loopback too, though its startup page listens on every address for its first seconds.
+  Loopback is also the only boundary for what authenticates nobody itself: the forwardAuth backends trust
+  the gateway, and Transmission RPC and Prometheus have no auth. Any local process can reach them.
   The non-HTTP exceptions each carry their own opt-in and are visible as such: the WireGuard tunnel, Gitea's
   SSH server, and the SMB server. Every socket the framework binds is registered, and one assertion checks
   the whole set for collisions.
