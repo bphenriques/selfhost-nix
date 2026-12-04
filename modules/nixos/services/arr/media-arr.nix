@@ -203,6 +203,7 @@ in
         meta.category = lib.mkDefault "downloads";
         port = lib.mkDefault defaultPort;
         healthcheck.path = "/ping";
+        storage.users = [ config.services.${name}.user ];
         # The unit below sets AUTH__METHOD=External, so ${displayName} serves no login of its own.
         access.model = "forwardAuth";
         access.allowedGroups = lib.mkDefault [ cfg.groups.admin ];

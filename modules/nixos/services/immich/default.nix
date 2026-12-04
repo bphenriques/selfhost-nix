@@ -53,6 +53,8 @@ in
         meta.category = lib.mkDefault "media";
         port = lib.mkDefault 2283;
         healthcheck.path = "/api/server/ping";
+        systemdServices = [ "immich-server" ];
+        storage.users = [ config.services.immich.user ];
         # Immich has its own login, so it federates only when a provider exists.
         access.model = lib.mkDefault (if config.selfhost.auth.oidc.active then "oidc" else "native");
         access.oidc = {

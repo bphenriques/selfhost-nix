@@ -168,6 +168,7 @@ in
         meta.category = lib.mkDefault "downloads";
         port = lib.mkDefault 6767;
         healthcheck.path = "/api/system/ping";
+        storage.users = [ config.services.bazarr.user ];
         access.model = "forwardAuth"; # Bazarr ships no login of its own
         access.allowedGroups = lib.mkDefault [ cfg.groups.admin ];
         integrations.homepage.icon = lib.mkDefault "bazarr.svg";

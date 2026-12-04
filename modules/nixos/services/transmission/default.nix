@@ -31,11 +31,10 @@ in
       meta.category = lib.mkDefault "downloads";
       port = lib.mkDefault 9091;
       healthcheck.path = "/transmission/web/";
+      storage.users = [ config.services.transmission.user ];
       access.allowedGroups = lib.mkDefault [ config.selfhost.groups.admin ];
       # RPC is localhost-only with no auth, so the gateway is the only thing in front of it.
       access.model = "forwardAuth";
-      # Sane default topic when one exists; consumers with a different taxonomy override it.
-      integrations.notify.topic = lib.mkDefault (if notifyCfg.topics ? "downloads" then "downloads" else null);
     };
 
     services.transmission = {
