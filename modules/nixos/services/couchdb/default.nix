@@ -135,7 +135,7 @@ in
         Restart = "on-failure";
         RestartSec = 10;
         UMask = "0077";
-        # No filesystem sandbox: it writes nothing, but reads secrets under a dir the consumer owns.
+        ProtectSystem = "strict"; # writes nothing; reads are unaffected
         ProtectHome = true;
         PrivateTmp = true;
         NoNewPrivileges = true;
