@@ -161,7 +161,8 @@ def "main provision-client" [] {
     name: $client.name
     callbackURLs: ($client.callbackURLs | sort)
     pkceEnabled: $client.pkce
-    isPublic: $client.pkce
+    # Confidential either way: a public client has no secret, and every app here signs in with one.
+    isPublic: false
     isGroupRestricted: $is_group_restricted
   }
   let is_new = $found == null

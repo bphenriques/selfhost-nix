@@ -19,6 +19,7 @@ pkgs.testers.runNixOSTest {
       services.probe = {
         port = 9001;
         access.model = "oidc";
+        access.oidc.pkce = true;
       };
     };
   };
@@ -32,6 +33,12 @@ pkgs.testers.runNixOSTest {
 
     key = machine.succeed("cat /var/lib/homelab-secrets/pocket-id-api-key").strip()
     api = f"curl -fsS http://127.0.0.1:8094/api/oidc/clients -H 'X-API-KEY: {key}'"
+
+    # PKCE is required, yet the client stays confidential: a public client would get no secret.
+    probe = next(c for c in json.loads(machine.succeed(api))["data"] if c["name"] == "probe")
+    assert probe["pkceEnabled"] is True, probe
+    assert probe["isPublic"] is False, probe
+    machine.succeed("test -s /var/lib/homelab-oidc/probe/secret")
 
     def client_names():
         return {c["name"] for c in json.loads(machine.succeed(api))["data"]}
