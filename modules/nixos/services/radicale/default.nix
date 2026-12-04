@@ -153,7 +153,7 @@ in
           htpasswd_filename = htpasswdFile;
           htpasswd_encryption = "bcrypt";
         };
-        server.hosts = [ "127.0.0.1:${toString serviceCfg.port}" ];
+        server.hosts = [ "${serviceCfg.host}:${toString serviceCfg.port}" ];
         storage.filesystem_folder = lib.mkDefault "/var/lib/radicale/collections";
         # Every change is a commit in the collections folder, named after its login, so any item can be restored.
         storage.hook = lib.mkDefault "[ -d .git ] || { ${git} init -q && printf '.Radicale.cache\\n.Radicale.lock\\n.Radicale.tmp-*\\n' > .git/info/exclude; }; ${git} add -A && (${git} diff --cached --quiet || ${git} -c user.name=Radicale -c user.email=radicale@localhost commit -q -m \"Changes by %(user)s\")";

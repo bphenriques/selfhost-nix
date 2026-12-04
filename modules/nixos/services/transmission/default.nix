@@ -40,7 +40,7 @@ in
     services.transmission = {
       enable = true;
       settings = {
-        rpc-bind-address = "127.0.0.1"; # forwardAuth gates ingress; localhost is the only pre-auth surface
+        rpc-bind-address = serviceCfg.host; # forwardAuth gates ingress; localhost is the only pre-auth surface
         rpc-port = serviceCfg.port;
         rpc-host-whitelist-enabled = true;
         rpc-host-whitelist = serviceCfg.publicHost;

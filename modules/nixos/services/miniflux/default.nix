@@ -65,7 +65,7 @@ in
       # Database left to nixpkgs' default, so an external Postgres composes cleanly.
       adminCredentialsFile = config.selfhost.runtimeTemplates."miniflux-admin-credentials.env".path;
       config = {
-        LISTEN_ADDR = "127.0.0.1:${toString serviceCfg.port}";
+        LISTEN_ADDR = "${serviceCfg.host}:${toString serviceCfg.port}";
         BASE_URL = serviceCfg.publicUrl;
         RUN_MIGRATIONS = true;
         CREATE_ADMIN = true;

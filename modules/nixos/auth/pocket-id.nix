@@ -124,7 +124,7 @@ in
       settings = {
         APP_URL = serviceCfg.publicUrl;
         PORT = serviceCfg.port;
-        HOST = "127.0.0.1";
+        HOST = serviceCfg.host;
         TRUST_PROXY = true;
         ANALYTICS_DISABLED = true;
         ENCRYPTION_KEY_FILE = cfg.runtimeSecrets.pocket-id-encryption-key.path;

@@ -303,7 +303,7 @@ in
     services.${name} = {
       enable = true;
       settings.server.port = serviceCfg.port;
-      settings.server.bindaddress = "127.0.0.1";
+      settings.server.bindaddress = serviceCfg.host;
       environmentFiles = [ cfg.runtimeTemplates."${name}.env".path ];
     };
 
