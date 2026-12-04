@@ -11,9 +11,8 @@ pkgs.testers.runNixOSTest {
   nodes.machine =
     { pkgs, ... }:
     let
-      # Test fixture only: a repo under the service's already-writable stateDir, so the pipeline runs without a
-      # remote backend. Real repos are remote or on a mounted disk — a local repo on the root fs is pointless.
-      repository = "/var/lib/homelab-backup/repo";
+      # Outside the state dir, as a mounted disk would be, so the sandbox has to open it.
+      repository = "/srv/repo";
       passwordFile = builtins.toFile "rustic-pw" "test-password";
       retention = {
         daily = "7 days";
@@ -31,6 +30,7 @@ pkgs.testers.runNixOSTest {
       # Source trees to bind read-only into the snapshots.
       systemd.tmpfiles.rules = [
         "d /srv/data 0755 root root -"
+        "d /srv/repo 0700 root root -"
         "f /srv/data/file.txt 0644 root root - bound-content"
         "d /srv/other 0755 root root -"
         "f /srv/other/file.txt 0644 root root - other-content"
@@ -78,7 +78,7 @@ pkgs.testers.runNixOSTest {
   testScript = ''
     import json
 
-    REPO = "/var/lib/homelab-backup/repo"
+    REPO = "/srv/repo"
     R = f"rustic -r {REPO} --password test-password"
 
     def snapshots():
@@ -95,6 +95,10 @@ pkgs.testers.runNixOSTest {
     # The oneshot blocks until the whole pipeline finishes; a non-zero exit fails the test.
     machine.succeed("systemctl start homelab-backup-test.service")
     machine.succeed("systemctl start homelab-backup-other.service")
+
+    # rustic keeps its cache, rather than re-reading the repository's index every run.
+    machine.fail("journalctl -u homelab-backup-test.service | grep -q 'using no cache'")
+    machine.succeed("test -n \"$(ls -A /var/cache/homelab-backup)\"")
 
     # The repo was initialized and holds a snapshot.
     machine.succeed(f"test -f {REPO}/config")

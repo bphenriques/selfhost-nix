@@ -22,6 +22,8 @@ let
     STATE_DIR = stateDir;
     SEND_NOTIFICATION = "${notifyCfg.package}/bin/send-notification";
     BACKUP_HOST = config.networking.hostName;
+    # ProtectHome hides root's default cache, and without one every run re-reads the repository's index.
+    RUSTIC_CACHE_DIR = "/var/cache/homelab-backup";
   }
   // lib.optionalAttrs notifyCfg.active {
     NOTIFY_URL = notifyCfg.url;
@@ -94,7 +96,8 @@ let
       );
     };
 
-  hardenedServiceConfig = {
+  # A local repository is written in place, so the sandbox opens it beside the state dir.
+  hardenedServiceConfig = t: {
     Type = "oneshot";
     User = "root";
     Group = "root";
@@ -105,7 +108,8 @@ let
     ProtectKernelTunables = true;
     ProtectControlGroups = true;
     RestrictSUIDSGID = true;
-    ReadWritePaths = [ stateDir ];
+    ReadWritePaths = [ stateDir ] ++ lib.optional (lib.hasPrefix "/" t.repository) t.repository;
+    CacheDirectory = "homelab-backup";
   };
 
   mkBackupService =
@@ -130,7 +134,7 @@ let
       # Hard mount, not the automount guard: BindReadOnlyPaths would capture an untriggered autofs path as empty.
       unitConfig.RequiresMountsFor = lib.attrValues t.bindings ++ lib.optional (lib.hasPrefix "/" t.repository) t.repository;
       environment = rusticManageEnv;
-      serviceConfig = hardenedServiceConfig // {
+      serviceConfig = hardenedServiceConfig t // {
         # Only when there is something to assemble: an empty hook set would still build a derivation.
         ExecStartPre = lib.optional (hooks != { }) (lib.getExe (mkAssembleScript name hooks));
         ExecStart = "${rusticManage} backup ${name}";
@@ -157,7 +161,7 @@ let
       ++ lib.optional (notifyCfg.provisioningUnit != null) notifyCfg.provisioningUnit;
       unitConfig.RequiresMountsFor = lib.optional (lib.hasPrefix "/" t.repository) t.repository;
       environment = rusticManageEnv;
-      serviceConfig = hardenedServiceConfig // {
+      serviceConfig = hardenedServiceConfig t // {
         ExecStart = "${rusticManage} verify ${name}";
         TimeoutStartSec = "3h";
       };
