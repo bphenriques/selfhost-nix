@@ -84,7 +84,7 @@ let
           nixpkgs.config.allowUnfree = true;
           nixpkgs.overlays = [ nixpkgsFixes ];
           selfhost = {
-            ingress.domain = "test.local";
+            ingress.domain = nixpkgs.lib.mkDefault "test.local";
             users.admin = {
               email = "admin@test.local";
               firstName = "Ada";
@@ -156,6 +156,7 @@ in
   smb-eval = runEval ./smb.nix;
   shares-eval = runEval ./shares.nix;
   ports-eval = runEval ./ports.nix;
+  readme-example-eval = runEval ./readme.nix;
   entry-defaults-eval = runEval ./entry-defaults.nix;
   upstream-defaults-eval = import ./upstream-defaults.nix { inherit pkgs evalConfig bareConfig; };
   listening-ports-eval = runEval ./listening-ports.nix;

@@ -9,24 +9,21 @@ Opinionated NixOS flake for single-admin homelab environments that typically rep
 
 Example:
 ```nix
-{ config, ... }:
 {
   selfhost = {
     ingress.domain                   = "home.example.com";
     ingress.traefik.enable           = true; # reverse proxy + TLS
+    ingress.acme = {                         # certificates via a DNS challenge
+      email = "admin@example.com";
+      dns01.provider = "cloudflare";
+      dns01.credentialsEnvFile = "/run/secrets/acme.env";
+    };
     auth.oidc.pocket-id.enable       = true; # SSO (OIDC)
     auth.forwardAuth.tinyauth.enable = true; # forward-auth gateway
     notify.ntfy.enable               = true; # notifications
     monitoring.enable                = true; # metrics + alerting
 
-    apps.miniflux = {
-      enable = true;
-      port = 8081;                           # Register route from `miniflux.home.example.com` to 127.0.1:8081
-      healthcheck.path = "/healthcheck";
-      access.model = "oidc";
-      integrations.homepage.enable = true;
-      integrations.monitoring.enable = true;
-    };
+    apps.miniflux.enable = true; # served at miniflux.home.example.com, with SSO, a health probe and a homepage tile
   };
 }
 ```

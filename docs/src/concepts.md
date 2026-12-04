@@ -73,6 +73,10 @@ bundled one and set the interface yourself. Defaults: Traefik (ingress + TLS), P
 (forward-auth), ntfy (notifications). Some concerns have no interface, because the tool *is* the contract
 (Prometheus + Alertmanager, rustic backups, CIFS storage). Disable it and handle the concern yourself.
 
+Two interfaces still assume their default's protocol. The notify `url` must be an ntfy server, because
+Alertmanager, the arr apps and Cleanuparr use their own ntfy integrations. tinyauth calls Pocket-ID's
+endpoint paths, so its OIDC provider must be Pocket-ID.
+
 ## Authentication
 
 Every entry declares **who authenticates its users**, as `access.model`:

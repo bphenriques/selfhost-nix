@@ -9,10 +9,11 @@ the split.
   (root-owned, tight modes), never in the world-readable Nix store. Generation runs sandboxed
   (`ProtectSystem = strict`, write scoped to the secrets dir). Each template renders in its own unit, onto
   tmpfs unless you point its `path` somewhere else.
-- **Durable secret lifecycle.** `regenerateIfMissing` handles disposable random secrets. `generateOnce`
+- **Durable secret lifecycle.** `onMissing = "regenerate"` (the default) handles disposable random secrets. `onMissing.generateOnce`
   names the data path a key protects, and a key lost while that data survives is left *absent and logged*,
   never silently replaced.
 - **The edge is the only public surface for HTTP.** Services bind `127.0.0.1`, and the reverse proxy fronts them.
+  Jellyfin is the exception: it listens on every address, so keep its port closed in the host firewall.
   The non-HTTP exceptions each carry their own opt-in and are visible as such: the WireGuard tunnel, Gitea's
   SSH server, and the SMB server. Every socket the framework binds is registered, and one assertion checks
   the whole set for collisions.
@@ -92,9 +93,9 @@ Read it once and hand it over out of band. Nothing mails it. To roll one, delete
 | Secret | How it rotates |
 |---|---|
 | OIDC client secrets | Framework-managed: `oidc-rotate [<client>]` (always available) or the opt-in `rotation` timer. It removes the secret and the provider re-mints it. |
-| Random per-service secrets (`regenerateIfMissing`) | Delete the file, then `systemctl restart homelab-runtime-secrets.service`. A rebuild alone will not do it: the unit is a `RemainAfterExit` oneshot, so systemd leaves it alone until its definition changes. |
-| Data-bound keys (`generateOnce`) | **Manual and deliberate.** Rotating means re-keying the data it protects, so the framework refuses to auto-rotate (that would brick the data). Remove the secret *together with* the data at the path `generateOnce` names, then restart the unit above. |
-| Externally-synced secrets (`regenerateIfMissing = false`) | Rotate in your own store. The framework leaves them untouched. |
+| Random per-service secrets (`onMissing = "regenerate"`) | Delete the file, then `systemctl restart homelab-runtime-secrets.service`. A rebuild alone will not do it: the unit is a `RemainAfterExit` oneshot, so systemd leaves it alone until its definition changes. |
+| Data-bound keys (`onMissing.generateOnce`) | **Manual and deliberate.** Rotating means re-keying the data it protects, so the framework refuses to auto-rotate (that would brick the data). Remove the secret *together with* the data at the path `generateOnce` names, then restart the unit above. |
+| Externally-synced secrets (`onMissing = "warn"`) | Rotate in your own store. The framework leaves them untouched. |
 | Pocket-ID's ID-token key | Runtime state Pocket-ID generates (RS256). Change it with `pocket-id key-rotate --alg <alg> --yes` under the service's environment, restart it, and set `auth.oidc.provider.signingAlgorithm` to match so clients that pin it (Immich) follow. Every session ends. |
 
 ## Restore & disaster recovery
