@@ -37,7 +37,7 @@ let
 
   # A hello-world backend registered as a service, reused by the ingress and monitoring tests.
   hello =
-    { pkgs, ... }:
+    { lib, pkgs, ... }:
     let
       root = pkgs.writeTextDir "index.html" "hello from selfhost\n";
       # `python -m http.server` answers HTTP/1.0, which the blackbox http_2xx module rejects; force 1.1.
@@ -52,7 +52,7 @@ let
       selfhost.services.hello = {
         displayName = "Hello world";
         port = 8080;
-        access.model = "open";
+        access.model = lib.mkDefault "open"; # tests that gate it override
       };
       systemd.services.hello-backend = {
         description = "Hello-world backend";
