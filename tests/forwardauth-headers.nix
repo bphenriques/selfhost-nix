@@ -75,6 +75,9 @@ pkgs.testers.runNixOSTest {
     machine.wait_for_unit("traefik.service")
     machine.wait_for_open_port(443)
 
+    # http is redirected to https
+    machine.succeed("curl -s -o /dev/null -w '%{http_code}' http://localhost/ | grep -E '30[18]' >/dev/null")
+
     url = "--resolve echo.test.local:443:127.0.0.1 https://echo.test.local/"
     spoof = "-H 'Remote-User: attacker' -H 'Remote-Groups: admin'"
 

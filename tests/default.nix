@@ -35,7 +35,7 @@ let
       };
     };
 
-  # A hello-world backend registered as a service, reused by the ingress and monitoring tests.
+  # A hello-world backend registered as a service, reused by the forward-auth, monitoring and shares tests.
   hello =
     { lib, pkgs, ... }:
     let
@@ -118,7 +118,6 @@ let
 in
 {
   vm-core = runTest ./core.nix;
-  vm-ingress = runTest ./ingress.nix;
   vm-monitoring = runTest ./monitoring.nix;
   vm-filebrowser-quantum = runTest ./filebrowser-quantum.nix;
   vm-filebrowser-quantum-selfhost = runTest ./filebrowser-quantum-selfhost.nix;
@@ -126,8 +125,7 @@ in
   vm-couchdb = runTest ./couchdb.nix;
   vm-radicale = runTest ./radicale.nix;
   vm-romm = runTest ./romm.nix;
-  vm-transmission = runTest ./transmission.nix;
-  vm-bentopdf = runTest ./bentopdf.nix;
+  vm-loopback-binds = runTest ./loopback-binds.nix;
   vm-gitea = runTest ./gitea.nix;
   vm-forwardauth = runTest ./forwardauth.nix;
   vm-forwardauth-headers = runTest ./forwardauth-headers.nix;
