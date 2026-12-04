@@ -17,6 +17,12 @@ pkgs.testers.runNixOSTest {
       selfhost = {
         runtimeSecrets.probe-secret.restartUnits = [ "probe-consumer.service" ];
 
+        # A custom path whose parent nothing else creates.
+        runtimeTemplates."custom.env" = {
+          content = "PROBE_VALUE=${config.selfhost.runtimePlaceholder.probe-secret}\n";
+          path = "/run/probe-custom/custom.env";
+        };
+
         runtimeTemplates."probe.env" = {
           content = "PROBE_VALUE=${config.selfhost.runtimePlaceholder.probe-secret}\n";
           restartUnits = [ "probe-consumer.service" ];
@@ -49,6 +55,10 @@ pkgs.testers.runNixOSTest {
 
     # The rendered file itself carries no leftovers.
     machine.fail("grep -q PLACEHOLDER /run/homelab-secrets/templates/probe.env")
+
+    # A custom path renders too, though nothing else made its directory.
+    machine.wait_for_unit("homelab-runtime-template-custom.env.service")
+    machine.succeed(f"grep -qxF 'PROBE_VALUE={secret}' /run/probe-custom/custom.env")
 
     # And the value never reached the world-readable store.
     machine.fail(f"grep -rqF -- '{secret}' /nix/store")

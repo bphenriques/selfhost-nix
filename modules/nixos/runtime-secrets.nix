@@ -423,7 +423,13 @@ in
     systemd.tmpfiles.rules = [
       "d ${secretsDir} 0755 root root -"
     ]
-    ++ lib.optional (cfg.runtimeTemplates != { }) "d ${templatesDir} 0755 root root -";
+    ++ lib.optional (cfg.runtimeTemplates != { }) "d ${templatesDir} 0755 root root -"
+    # A custom path's parent must exist before the render unit's ReadWritePaths; `-` leaves an existing one as it is.
+    ++ lib.unique (
+      lib.concatMap (t: lib.optional (dirOf t.path != templatesDir) "d ${dirOf t.path} - - - -") (
+        lib.attrValues cfg.runtimeTemplates
+      )
+    );
 
     systemd.services = lib.mkMerge (
       [
