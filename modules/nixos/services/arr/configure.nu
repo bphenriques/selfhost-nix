@@ -17,36 +17,20 @@ def wait_ready [] {
   error make {msg: $"($arr_name) failed to start after 30 attempts"}
 }
 
-# Best-effort: an unresolved profile name (recyclarr hasn't created it yet) seeds the folder without one.
-def quality_profile_id [name: string] {
-  let r = http get $"($base_url)/api/v3/qualityprofile" --headers $headers --full --allow-errors
-  if $r.status != 200 { error make {msg: $"Failed to list quality profiles: ($r.status) - ($r.body)"} }
-  let p = $r.body | where name == $name | get 0?
-  if $p == null {
-    print $"  Quality profile '($name)' not found yet — seeding root folder without a default profile"
-    null
-  } else {
-    $p.id
-  }
-}
-
 def ensure_root_folders [] {
   let folders = $config | get -o rootFolders | default []
   if ($folders | is-empty) { return }
   print "Reconciling root folders..."
   let existing = http get $"($base_url)/api/v3/rootfolder" --headers $headers --full --allow-errors
   if $existing.status != 200 { error make {msg: $"Failed to list root folders: ($existing.status) - ($existing.body)"} }
-  # Root folders are immutable in the *arr API (PUT → 405): create-or-leave. A default profile only applies at
-  # creation — an unresolved one (recyclarr not run yet) leaves the folder without one, not backfilled.
+  # Root folders are immutable in the *arr API (PUT → 405): create-or-leave.
   for folder in $folders {
     let found = $existing.body | default [] | where path == $folder.path | get 0?
     if $found != null {
       print $"  Root folder exists: ($folder.path)"
       continue
     }
-    let profile_id = if ($folder | get -o defaultQualityProfile) != null { quality_profile_id $folder.defaultQualityProfile } else { null }
-    let payload = if $profile_id != null { {path: $folder.path, defaultQualityProfileId: $profile_id} } else { {path: $folder.path} }
-    let r = http post $"($base_url)/api/v3/rootfolder" $payload --headers $headers --content-type application/json --full --allow-errors
+    let r = http post $"($base_url)/api/v3/rootfolder" {path: $folder.path} --headers $headers --content-type application/json --full --allow-errors
     if $r.status not-in [200, 201] { error make {msg: $"Failed to create root folder ($folder.path): ($r.status) - ($r.body)"} }
     print $"  Created root folder: ($folder.path)"
   }

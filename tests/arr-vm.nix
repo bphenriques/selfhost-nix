@@ -45,14 +45,7 @@ pkgs.testers.runNixOSTest {
       configureAfter = [ "transmission.service" ];
       # Opting out of arrival notifications must not touch the failure ones.
       notifyOnImport = false;
-      # "Any" is a built-in Radarr profile — exercises create-with-default-profile (root folders are
-      # immutable, so this only applies at creation).
-      rootFolders = [
-        {
-          path = "/mnt/media/movies";
-          defaultQualityProfile = "Any";
-        }
-      ];
+      rootFolders = [ { path = "/mnt/media/movies"; } ];
       downloadClients = [
         {
           name = "Transmission";

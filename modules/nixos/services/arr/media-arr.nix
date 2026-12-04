@@ -32,9 +32,7 @@ let
   configJson = pkgs.writeText "${name}-arr-config.json" (
     builtins.toJSON (
       {
-        rootFolders = map (
-          r: { inherit (r) path; } // lib.optionalAttrs (r.defaultQualityProfile != null) { inherit (r) defaultQualityProfile; }
-        ) app.rootFolders;
+        rootFolders = map (r: { inherit (r) path; }) app.rootFolders;
         downloadClients = map (c: {
           inherit (c)
             name
@@ -89,11 +87,6 @@ in
             path = lib.mkOption {
               type = lib.types.str;
               description = "Library path (must exist on disk; typically a selfhost storage mount).";
-            };
-            defaultQualityProfile = lib.mkOption {
-              type = lib.types.nullOr lib.types.str;
-              default = null;
-              description = "Name of a quality profile (consumer/recyclarr-managed) to seed as this folder's default; null = none.";
             };
           };
         }
