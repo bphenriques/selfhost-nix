@@ -384,22 +384,24 @@ in
 
       systemd.tmpfiles.rules = [
         "d ${stateDir} 0750 root root -"
-        "d /etc/rustic 0755 root root -"
       ]
       ++ lib.concatLists (
-        lib.mapAttrsToList (
-          name: t:
-          [
-            "d ${targetRoot name} 0750 root root -"
-            "d ${targetSrc name} 0750 root root -"
-            "d ${targetExtras name} 0750 root root -"
-            "L+ /etc/rustic/${name}.toml - - - - ${mkRusticProfile name t}"
-          ]
-          ++ lib.optional (
-            t.backendCredentialsFile != null
-          ) "L+ /etc/rustic/${name}-secrets.toml - - - - ${t.backendCredentialsFile}"
-        ) activeTargets
+        lib.mapAttrsToList (name: _: [
+          "d ${targetRoot name} 0750 root root -"
+          "d ${targetSrc name} 0750 root root -"
+          "d ${targetExtras name} 0750 root root -"
+        ]) activeTargets
       );
+
+      environment.etc = lib.concatMapAttrs (
+        name: t:
+        {
+          "rustic/${name}.toml".source = mkRusticProfile name t;
+        }
+        // lib.optionalAttrs (t.backendCredentialsFile != null) {
+          "rustic/${name}-secrets.toml".source = t.backendCredentialsFile;
+        }
+      ) activeTargets;
     })
   ];
 }
