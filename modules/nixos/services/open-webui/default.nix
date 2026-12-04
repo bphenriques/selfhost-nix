@@ -38,6 +38,7 @@ in
           ]
         );
         access.oidc = {
+          pkce = true;
           # Both routes decorate one handler, and `url_for` resolves to whichever registered first.
           callbackURLs = lib.mkDefault [
             "${serviceCfg.publicUrl}/oauth/oidc/callback"
@@ -76,6 +77,7 @@ in
       // lib.optionalAttrs federated {
         OPENID_PROVIDER_URL = oidcCfg.provider.discoveryUrl;
         OAUTH_PROVIDER_NAME = oidcCfg.provider.displayName;
+        OAUTH_CODE_CHALLENGE_METHOD = "S256";
         OAUTH_SCOPES = lib.mkDefault "openid email profile";
         ENABLE_OAUTH_SIGNUP = lib.mkDefault "True";
         OAUTH_MERGE_ACCOUNTS_BY_EMAIL = lib.mkDefault "True"; # safe only because the provider verifies addresses

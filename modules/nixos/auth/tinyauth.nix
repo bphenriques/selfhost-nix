@@ -34,6 +34,7 @@ in
         );
         access.model = "oidc";
         access.oidc = {
+          pkce = true;
           callbackURLs = [ "${serviceCfg.publicUrl}/api/oauth/callback/pocketid" ];
           systemd.dependentServices = [ "tinyauth" ];
         };

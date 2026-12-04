@@ -89,6 +89,7 @@ in
         access.allowedGroups = lib.mkDefault [ config.selfhost.groups.admin ];
         # Gitea keeps a break-glass local admin, so it federates only where a provider exists.
         access.model = lib.mkDefault (if oidcCfg.active then "oidc" else "native");
+        # No PKCE: goth's OIDC provider, which Gitea signs in through, sends no code challenge.
         access.oidc = {
           callbackURLs = [ "${serviceCfg.publicUrl}/user/oauth2/${oidcCfg.provider.internalName}/callback" ];
           systemd.dependentServices = [

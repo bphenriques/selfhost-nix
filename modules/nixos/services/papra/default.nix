@@ -39,6 +39,7 @@ in
         # Papra's own email login is the consumer's to configure; it federates only where a provider exists.
         access.model = lib.mkDefault (if oidcCfg.active then "oidc" else "native");
         access.oidc = {
+          pkce = true;
           callbackURLs = lib.mkDefault [ "${serviceCfg.publicUrl}/api/auth/oauth2/callback/${oidcCfg.provider.internalName}" ];
           systemd.dependentServices = [ "papra" ];
         };
@@ -55,7 +56,7 @@ in
           AUTH_SECRET=${cfg.runtimePlaceholder.papra-auth-secret}
         ''
         + lib.optionalString federated ''
-          AUTH_PROVIDERS_CUSTOMS=[{"providerId":"${oidcCfg.provider.internalName}","providerName":"${oidcCfg.provider.displayName}","type":"oidc","discoveryUrl":"${oidcCfg.provider.issuerUrl}/.well-known/openid-configuration","clientId":"${cfg.oidcPlaceholder.papra.id}","clientSecret":"${cfg.oidcPlaceholder.papra.secret}","scopes":["openid","profile","email"]}]
+          AUTH_PROVIDERS_CUSTOMS=[{"providerId":"${oidcCfg.provider.internalName}","providerName":"${oidcCfg.provider.displayName}","type":"oidc","discoveryUrl":"${oidcCfg.provider.issuerUrl}/.well-known/openid-configuration","clientId":"${cfg.oidcPlaceholder.papra.id}","clientSecret":"${cfg.oidcPlaceholder.papra.secret}","scopes":["openid","profile","email"],"pkce":true}]
         '';
         restartUnits = [ "papra.service" ];
       };

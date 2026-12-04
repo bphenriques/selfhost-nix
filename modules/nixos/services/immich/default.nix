@@ -65,6 +65,7 @@ in
           ]
         );
         access.oidc = {
+          pkce = true;
           callbackURLs = lib.mkDefault [
             "${serviceCfg.publicUrl}/auth/login"
             "${serviceCfg.publicUrl}/user-settings"

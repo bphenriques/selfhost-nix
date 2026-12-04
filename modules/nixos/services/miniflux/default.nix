@@ -43,6 +43,7 @@ in
         healthcheck.path = "/healthcheck";
         # Miniflux keeps its local admin either way, so it federates only where a provider exists.
         access.model = lib.mkDefault (if oidcCfg.active then "oidc" else "native");
+        access.oidc.pkce = true;
         access.oidc.systemd.dependentServices = [ "miniflux" ];
       };
 

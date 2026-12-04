@@ -89,6 +89,7 @@ in
           ]
         );
         access.oidc = {
+          pkce = true;
           callbackURLs = lib.mkDefault [ "${serviceCfg.publicUrl}/api/oauth/openid" ];
           systemd.dependentServices = [ "romm" ];
         };
