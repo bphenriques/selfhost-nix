@@ -82,6 +82,12 @@ in
         storage.users = [ rommCfg.user ] ++ lib.optional rommCfg.nginx.enable config.services.nginx.user;
         # RomM keeps its local accounts either way, so it federates only where a provider exists.
         access.model = lib.mkDefault (if oidcCfg.active then "oidc" else "native");
+        access.allowedGroups = lib.mkIf oidcCfg.active (
+          lib.mkDefault [
+            config.selfhost.groups.admin
+            config.selfhost.groups.users
+          ]
+        );
         access.oidc = {
           callbackURLs = lib.mkDefault [ "${serviceCfg.publicUrl}/api/oauth/openid" ];
           systemd.dependentServices = [ "romm" ];

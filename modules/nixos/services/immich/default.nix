@@ -57,6 +57,13 @@ in
         storage.users = [ config.services.immich.user ];
         # Immich has its own login, so it federates only when a provider exists.
         access.model = lib.mkDefault (if config.selfhost.auth.oidc.active then "oidc" else "native");
+        # Guests opt in: an Immich account holds a person's photos.
+        access.allowedGroups = lib.mkIf config.selfhost.auth.oidc.active (
+          lib.mkDefault [
+            config.selfhost.groups.admin
+            config.selfhost.groups.users
+          ]
+        );
         access.oidc = {
           callbackURLs = lib.mkDefault [
             "${serviceCfg.publicUrl}/auth/login"

@@ -31,6 +31,12 @@ in
         healthcheck.path = "/health";
         # Never forwardAuth: tinyauth answers this SPA's XHR with a 302 it cannot follow, and the UI reload-loops.
         access.model = lib.mkDefault (if oidcCfg.active then "oidc" else "native");
+        access.allowedGroups = lib.mkIf oidcCfg.active (
+          lib.mkDefault [
+            config.selfhost.groups.admin
+            config.selfhost.groups.users
+          ]
+        );
         access.oidc = {
           # Both routes decorate one handler, and `url_for` resolves to whichever registered first.
           callbackURLs = lib.mkDefault [
