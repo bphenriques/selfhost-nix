@@ -1,6 +1,4 @@
-# *arr apps (eval-only): enabling radarr/sonarr/prowlarr registers the service with framework wiring, a
-# reconcile unit (media arrs only), an API-key secret + env template, a backup hook, and a failure-notify
-# task — while shipping no acquisition config. Pure derivations; no VM boot.
+# arr apps (eval): wiring, reconcile unit, API-key secret, backup hook and failure task, and no acquisition config.
 { pkgs, evalConfig }:
 let
   inherit (pkgs) lib;

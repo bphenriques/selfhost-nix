@@ -1,6 +1,4 @@
-# coturn: the password is generated at boot and has to reach two places that must agree, the relay's own
-# runtime config and whatever advertises the relay. RomM's netplay is that consumer here, which also
-# covers a `settings` body rendered at runtime instead of linked from the store.
+# coturn's boot-generated password must reach the relay and its advertiser (RomM netplay, rendered at runtime).
 { pkgs, common, ... }:
 pkgs.testers.runNixOSTest {
   name = "selfhost-coturn";

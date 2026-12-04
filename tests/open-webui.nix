@@ -1,7 +1,4 @@
-# Open WebUI: the OIDC chain end to end. Pocket-ID provisions the client, the env template renders with
-# the real id, and the app starts having read it. Eval proves the wiring exists; only a boot proves the
-# ordering holds, which is the part that fails silently — a service reading an unrendered env file just
-# starts without OAuth rather than erroring.
+# The OIDC chain booted: only a boot proves the env renders before Open WebUI reads it, which fails silently.
 { pkgs, common, ... }:
 pkgs.testers.runNixOSTest {
   name = "selfhost-open-webui";

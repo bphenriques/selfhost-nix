@@ -1,6 +1,5 @@
 #!/usr/bin/env nu
-# Reconciles each Miniflux user's settings via the partial PUT (is_admin from the fleet isAdmin, the rest
-# freeform); only touches users that already exist (auto-provisioned on OIDC login).
+# Reconciles existing Miniflux users' settings (is_admin from the fleet); accounts appear on OIDC login.
 let base_url = $env.MINIFLUX_URL
 let admin_username = $env.MINIFLUX_ADMIN_USERNAME
 let admin_password = open $env.MINIFLUX_ADMIN_PASSWORD_FILE | str trim

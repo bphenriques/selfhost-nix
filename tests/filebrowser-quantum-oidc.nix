@@ -1,6 +1,4 @@
-# The OIDC branch of the filebrowser-quantum adapter, eval-only on purpose: Quantum validates the
-# issuer at start-up and exits fatally when it cannot be reached, so booting this branch would need a
-# real HTTPS provider rather than a declared one. What matters here is the wiring the VM cannot show.
+# The OIDC branch, eval-only: Quantum exits at start without a reachable HTTPS issuer.
 { pkgs, evalConfig }:
 let
   inherit (pkgs) lib;

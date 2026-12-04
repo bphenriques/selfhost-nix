@@ -1,7 +1,5 @@
 #!/usr/bin/env nu
-# Read-only inventory of the secret files the framework owns, across both roots (the runtime secrets dir
-# and the OIDC credentials dir). The manifest is generated from the same options the generators read, so
-# a declared owner/mode is the value that was applied and a mismatch on disk is real drift.
+# Read-only inventory of framework-owned secrets; the manifest comes from the generators' options, so drift is real.
 let manifest = (open $env.HOMELAB_SECRETS_MANIFEST)
 
 # Leading-zero pad so a mode written "400" compares equal to one written "0400": `stat` never pads,
@@ -37,9 +35,7 @@ def rollup [entries: list] {
   $bad | group-by status | transpose status items | each {|g| $"($g.items | length) ($g.status)" } | str join ", "
 }
 
-# Rendered here rather than returned as data, to drop nushell's row-index column: it is noise in a
-# listing whose rows are addressed by name. The width is explicit because `term size` reports 0 with no
-# terminal — over a pipe or in a test — and `table` then refuses to draw anything at all.
+# Rendered without nushell's index column, at an explicit width, since `term size` is 0 without a terminal.
 def render [] {
   # Bound first: the `term size` call below would otherwise consume the pipeline input.
   let rows = $in
@@ -66,9 +62,7 @@ def missing_hint [entry: record] {
   }
 }
 
-# Only `cat` needs root. `ls` runs as anyone, but a file under a root-only directory (the OIDC
-# credentials dir, the publisher token dir) cannot be stat'd without traversing it, so its status is
-# unknowable rather than missing. Say that outright instead of leaving an `unknown` to interpret.
+# Only `cat` needs root; `ls` cannot stat inside a root-only dir, so it says so rather than showing `unknown`.
 def note_unknown [entries: list] {
   let n = ($entries | where status == "unknown" | length)
   if $n > 0 {
@@ -76,9 +70,7 @@ def note_unknown [entries: list] {
   }
 }
 
-# No argument lists the apps holding secrets, so you can find one without knowing a name. An argument
-# matches app and name alike: `ls radicale` reads as drilling into a group, `ls alice` crosses groups
-# and finds every secret belonging to one person.
+# No argument lists apps; an argument matches app and name, so `ls alice` finds one person's secrets.
 def "main ls" [
   filter?: string # text to match against app and secret name
   --long (-l)     # show actual and declared ownership
@@ -131,12 +123,12 @@ def "main cat" [name: string] {
 }
 
 def main [] {
-  print "homelab-secrets — inspect framework-managed secrets (read-only)"
+  print "homelab-secrets: inspect framework-managed secrets (read-only)"
   print ""
   print "  ls                 apps holding secrets, with status"
   print "  ls <text>          secrets matching <text>, in app or name"
   print "  ls -l              every secret, with actual and declared ownership"
-  print "  cat <name>         print one secret — the only command needing root"
+  print "  cat <name>         print one secret: the only command needing root"
   print ""
   print "  homelab-secrets ls radicale"
   print "  sudo homelab-secrets cat radicale-password-alice"

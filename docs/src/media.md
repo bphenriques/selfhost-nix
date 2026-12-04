@@ -25,7 +25,7 @@ forward-auth following the active provider), generate the API key out of the sto
 the forward-auth identity, add a library-list backup hook, and run an **idempotent reconcile** that applies
 only what you declare:
 
-What it reconciles — root folders, download clients, an optional delay profile — is in the
+What it reconciles (root folders, download clients, an optional delay profile) is in the
 [options reference](options.md). Every one defaults to empty, so enabling an app configures nothing you
 did not ask for. The framework ships no acquisition config and assumes no protocol: you name a download
 client's implementation rather than having torrent, or Transmission, presumed for you.
@@ -44,7 +44,7 @@ through Bazarr's settings API. **Which providers to search, and with whose crede
 set it in `services.bazarr.settings` yourself, with credentials as `_secret` file paths so they never
 pass through the store. No provider is named anywhere in the framework.
 
-`languageProfiles` defaults to empty, and Bazarr with no profile downloads nothing — so wanting subtitles
+`languageProfiles` defaults to empty, and Bazarr with no profile downloads nothing, so wanting subtitles
 at all is an explicit choice you make, not one the framework makes for you.
 
 `apps.cleanuparr` clears failed, stalled and malicious downloads from the queue. It links the local Sonarr,
@@ -56,7 +56,7 @@ generated provisioning account, which is also the UI login behind forward-auth. 
 
 A media stack fails quietly: a dead root folder or an unreachable client stops imports, and because
 nothing is imported, nothing is ever removed from the download client. The apps therefore wire two signals
-by default — the *arr ntfy connection carries `onHealthIssue` / `onManualInteractionRequired`, and
+by default: the *arr ntfy connection carries `onHealthIssue` / `onManualInteractionRequired`, and
 exportarr exposes `*_system_health_issues` and `*_queue_total` with alert rules on both. Neither is
 optional, because the failure mode they cover is invisible until you notice missing media.
 

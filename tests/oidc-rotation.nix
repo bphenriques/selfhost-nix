@@ -1,6 +1,4 @@
-# auth.oidc.rotation (eval-only): with a provider prefix set and at least one OIDC client, enabling rotation
-# wires a oneshot + timer on the schedule plus a failure-notify task. No VM — real rotation needs a running
-# provider; this covers the pure wiring. clientProvisionUnitPrefix stands in for what a provider sets.
+# Rotation wiring (eval): a oneshot, a timer and a failure task, with the provider's prefix stubbed.
 { pkgs, evalConfig }:
 let
   inherit (pkgs) lib;
@@ -30,9 +28,7 @@ assert lib.assertMsg (
   cfg.systemd.timers.oidc-rotate.timerConfig.OnCalendar == "monthly"
 ) "rotation schedule not wired to the timer";
 assert lib.assertMsg (cfg.selfhost.tasks ? oidc-rotate) "rotation failure-notify task missing";
-# The task exists either way; pointing a topic at it is what arms the failure hook once a provider is
-# active, so a silent rotation failure (clients holding secrets the provider no longer accepts) is the
-# consumer's choice rather than a name this module picked.
+# The task always exists; naming a topic arms its failure hook, which is the consumer's choice.
 assert lib.assertMsg (
   cfg.selfhost.tasks.oidc-rotate.integrations.notify.topic == "ops"
 ) "rotation notify topic not wired";

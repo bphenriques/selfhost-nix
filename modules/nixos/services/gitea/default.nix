@@ -67,7 +67,7 @@ in
     apps.gitea.enable = lib.mkEnableOption "the first-party Gitea app (git server with OIDC login)";
 
     apps.gitea.ssh = {
-      enable = lib.mkEnableOption "Gitea's built-in SSH server for git-over-SSH (off by default — exposes a TCP port; HTTPS git works without it)";
+      enable = lib.mkEnableOption "Gitea's built-in SSH server for git-over-SSH (off by default: exposes a TCP port; HTTPS git works without it)";
       port = lib.mkOption {
         type = lib.types.port;
         default = 2222;

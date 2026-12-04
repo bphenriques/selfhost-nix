@@ -1,10 +1,5 @@
-# The property the whole forwardAuth model rests on: identity headers reaching the backend come from the
-# auth response, never from the client. FileBrowser trusts `Remote-User` as its login, so a header that
-# survives a request is an account takeover.
-#
-# Uses a stub gateway that approves everything and sets no identity, rather than tinyauth: the point is
-# what Traefik does with the client's headers, and a real provider cannot complete a login in the VM.
-# Setting `auth.forwardAuth.url` directly is the contract working — the interface is what Traefik reads.
+# Identity headers must come from the auth response, never the client: FileBrowser logs in by `Remote-User`.
+# A stub gateway approves everything, since a real provider cannot complete a login in the VM.
 { pkgs, common, ... }:
 pkgs.testers.runNixOSTest {
   name = "selfhost-forwardauth-headers";

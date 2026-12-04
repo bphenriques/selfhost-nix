@@ -1,6 +1,4 @@
-# What the registry derives for a single entry from the shape you declare, with no app involved. Each
-# case is one entry with one distinguishing field, because these defaults are what decide whether a
-# service is routed, probed and counted for port collisions.
+# What the registry derives for one entry, which decides routing, probing and port collisions.
 { pkgs, evalConfig }:
 let
   inherit (pkgs) lib;
@@ -8,7 +6,7 @@ let
   cfg = evalConfig {
     selfhost = {
       monitoring.enable = true;
-      # No HTTP backend at all — the case concepts.md invites for a UDP daemon.
+      # No HTTP backend at all: the case concepts.md invites for a UDP daemon.
       services.udp-daemon.systemdServices = [ "udp-daemon" ];
       # Owns a socket.
       services.owner = {

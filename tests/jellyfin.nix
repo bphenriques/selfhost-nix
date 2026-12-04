@@ -1,6 +1,4 @@
-# Jellyfin: the wizard runs unattended, a library lands on its directory, and an account gets its policy.
-# The branding assertion is a regression test: the reconcile must merge onto what the server holds, since
-# an SSO plugin owns LoginDisclaimer and an earlier version of this script replaced the whole object.
+# Unattended wizard, a library and a policy; branding must merge, since an SSO plugin owns LoginDisclaimer.
 { pkgs, common, ... }:
 let
   contract = ../modules/nixos/services/jellyfin/api-contract.json;

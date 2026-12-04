@@ -1,8 +1,4 @@
-# Every port the framework opens in the firewall must also be registered in `internal.listeningPorts`,
-# so the collision check sees the edge and not only loopback backends. Stated as coverage rather than a
-# list of expected entries: a provider that starts opening a port and forgets to register it fails here,
-# which is the drift that once left traefik's 80/443, gitea's SSH, wireguard's tunnel and samba's 445
-# outside the check while every loopback socket was inside it.
+# Every firewall port must be registered, so the collision check sees the edge and not only loopback backends.
 { pkgs, evalConfig }:
 let
   inherit (pkgs) lib;

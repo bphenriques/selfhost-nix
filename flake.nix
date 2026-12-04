@@ -49,9 +49,7 @@
         }
       );
 
-      # Loads the framework modules and registers the overlay so `pkgs.selfhost.*` resolves.
-      # Secrets are path-based: modules read only file paths, so the consumer wires them from
-      # any backend (sops-nix, agenix, plain files).
+      # Loads the framework and the `pkgs.selfhost.*` overlay; secrets are file paths, so any backend works.
       nixosModules.default = {
         imports = [ ./modules/nixos ];
         nixpkgs.overlays = [ self.overlays.default ];

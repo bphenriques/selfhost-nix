@@ -1,6 +1,4 @@
-# Every ```nix block in the README and the docs, evaluated per file, so an example cannot drift from
-# the options. A block that cannot stand alone (flake inputs, a placeholder, a bare expression) is
-# fenced ```nix,ignore instead.
+# Every ```nix block in the README and docs, evaluated per page; a fragment that cannot stand alone is ```nix,ignore.
 { pkgs, evalConfig }:
 let
   inherit (pkgs) lib;

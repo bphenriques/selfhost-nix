@@ -162,7 +162,7 @@ in
     };
     warnings = lib.optional (
       enabledUsernames == [ ]
-    ) "selfhost.apps.radicale: no selfhost.users have services.radicale.enable — Radicale will have no accounts.";
+    ) "selfhost.apps.radicale: no selfhost.users have services.radicale.enable: Radicale will have no accounts.";
     assertions = [
       {
         assertion = ungranted == [ ];

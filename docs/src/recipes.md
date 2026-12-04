@@ -64,8 +64,8 @@ Same shape (register, run, wire) with small deltas:
   those files as its own user (`SupplementaryGroups = svc.access.oidc.systemd.supplementaryGroups`).
 - **Forward-auth instead of OIDC** (no SSO of its own): drop the `access.oidc` block and set
   `access.model = "forwardAuth"`. The edge authenticates, and the route waits for a gateway to exist.
-- **Native auth** (the app logs users in itself, e.g. Jellyfin): `access.model = "native"` (the default) —
-  register for the route and tile, and let the app do the rest.
+- **Native auth** (the app logs users in itself, e.g. Jellyfin): `access.model = "native"`.
+  Register for the route and tile, and let the app do the rest.
 
 ## Containers
 

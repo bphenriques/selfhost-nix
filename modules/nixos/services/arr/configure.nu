@@ -1,6 +1,5 @@
 #!/usr/bin/env nu
-# Idempotent *arr (Radarr/Sonarr, API v3) reconciler: applies the framework-declared config (root folders,
-# download clients, delay profile, notify) and nothing else — acquisition (indexers, quality) is not ours.
+# *arr (API v3) reconcile: root folders, download clients, delay profile and notify; acquisition is not ours.
 let arr_name = $env.ARR_NAME
 let base_url = $env.ARR_URL
 let api_key = open $env.ARR_API_KEY_FILE | str trim
@@ -37,7 +36,7 @@ def ensure_root_folders [] {
 }
 
 # Generic over the implementation: fetch the client's own schema, fill the caller-supplied fields by name,
-# and upsert. Protocol and implementation are the caller's — no torrent/Transmission assumption.
+# and upsert. Protocol and implementation are the caller's: no torrent/Transmission assumption.
 def ensure_download_clients [] {
   let clients = $config | get -o downloadClients | default []
   if ($clients | is-empty) { return }
@@ -66,7 +65,7 @@ def ensure_download_clients [] {
     }
     let found = $existing.body | default [] | where name == $client.name | get 0?
     # The *arr connection-tests a download client on save (forceSave does not skip it), so the client must be
-    # reachable here — order this reconcile after its service via the app's `configureAfter`.
+    # reachable here: order this reconcile after its service via the app's `configureAfter`.
     if $found == null {
       let r = http post $"($base_url)/api/v3/downloadclient" $base --headers $headers --content-type application/json --full --allow-errors
       if $r.status not-in [200, 201] { error make {msg: $"Failed to create download client ($client.name): ($r.status) - ($r.body)"} }
@@ -95,7 +94,7 @@ def ensure_delay_profile [] {
   if $existing.status != 200 { error make {msg: $"Failed to list delay profiles: ($existing.status) - ($existing.body)"} }
   let defaults = $existing.body | where tags == []
   if ($defaults | length) != 1 {
-    print $"  Expected exactly one default delay profile, found ($defaults | length) — skipping"
+    print $"  Expected exactly one default delay profile, found ($defaults | length): skipping"
     return
   }
   let current = $defaults | get 0

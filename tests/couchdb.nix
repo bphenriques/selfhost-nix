@@ -1,9 +1,4 @@
-# CouchDB: accounts and their databases derive from selfhost.users, and the
-# `_up` healthcheck stays answerable without credentials while everything else requires them.
-#
-# The node also defines `services.couchdb.extraConfig.chttpd`, which is the regression: that option is
-# types.attrs, so a consumer section replaces the app's rather than merging, and the app's
-# require_valid_user would vanish with nothing failing until the database answered anonymously.
+# Accounts from selfhost.users and an open `_up`; also the regression where extraConfig.chttpd dropped require_valid_user.
 { pkgs, common, ... }:
 pkgs.testers.runNixOSTest {
   name = "selfhost-couchdb";

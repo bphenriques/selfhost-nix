@@ -1,7 +1,4 @@
-# apps.wireguard peer lifecycle: wg-manage owns the peer file and applies it live, and the boot unit
-# restores it when the interface reappears. Both backends: scripted (`wg set`) and networkd (a netdev
-# drop-in, so a networkd restart re-applies the peers instead of wiping them). The eval test covers the
-# ruleset; this covers the state.
+# Peer lifecycle on both backends: wg-manage applies live, and the boot unit restores peers when the interface returns.
 { pkgs, common, ... }:
 let
   wireguard = {

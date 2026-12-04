@@ -130,9 +130,7 @@ def "main provision-users" [] {
 
     { username: $u.username, id: $user_id }
   }
-  # username -> Pocket-ID user id, for looking one up when a login misbehaves. Nothing reads it, so it
-  # is a debugging aid rather than a published path. 0644, unlike the 0400/0640 files beside it, since
-  # it holds no secret.
+  # username to Pocket-ID id, a debugging aid nothing reads; 0644 since it holds no secret.
   let users_file = $"($credentials_dir)/oidc-users.json"
   let users_tmp = $"($users_file).tmp"
   $provisioned_users | to json | save --force $users_tmp
@@ -192,9 +190,7 @@ def "main provision-client" [] {
   chown $"root:($client_group)" $client_dir
   write_credential $id_file ($client_id | into string) $client_group
 
-  # Only when there's no cached secret (new client, first deploy, or a deliberate rotate). Since 2.13 this
-  # endpoint *adds* a secret rather than replacing one, so calling it every run would pile up live secrets,
-  # and the value is returned only here, so a lost one cannot be read back.
+  # Only with no cached secret: since 2.13 this adds a secret rather than replacing one, and returns it only here.
   if $is_new or (not ($secret_file | path exists)) {
     # Empty *object*: the body binds into a DTO, and a bare "" would be a JSON string to it.
     let secret_r = http post $"($base_url)/api/oidc/clients/($client_id)/secrets" {} --headers $headers --content-type application/json --full --allow-errors

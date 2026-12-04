@@ -1,10 +1,4 @@
-# selfhost.apps.filebrowser-quantum: the adapter on top of the base (tests/filebrowser-quantum.nix
-# covers the base itself, tests/filebrowser-quantum-oidc.nix the federated branch). Boots it, because
-# every bug this file exists to catch was invisible to eval: the app brought up the access layer
-# without its backend, left the required scopes undefined, and advertised a port it did not listen on.
-#
-# SMB grants stay out of scope for the same reason tests/smb.nix is eval-only: a real bind needs a live
-# server. What is covered is the wiring every grant depends on, plus the grant-less user.
+# The adapter booted, since its bugs were invisible to eval; SMB grants stay eval-only, as they need a live server.
 { pkgs, common, ... }:
 pkgs.testers.runNixOSTest {
   name = "selfhost-filebrowser-quantum-selfhost";

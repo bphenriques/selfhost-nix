@@ -1,6 +1,4 @@
-# Reconciles Jellyfin: startup wizard, server settings, libraries and accounts.
-# Payload fields are declared in api-contract.json, asserted against /api-docs/openapi.json by the VM test.
-# Create-and-update only: dropping a library or user from the config never removes it in Jellyfin.
+# Reconciles Jellyfin (wizard, settings, libraries, accounts), create-and-update only (api-contract.json).
 let base_url = $env.JELLYFIN_URL
 let admin_username = $env.JELLYFIN_ADMIN_USERNAME
 let admin_password = open $env.JELLYFIN_ADMIN_PASSWORD_FILE | str trim
@@ -15,9 +13,7 @@ def wait_ready [] {
   for attempt in 1..60 {
     print $"Waiting for Jellyfin... ($attempt)"
     let r = try { public_info } catch { null }
-    # Jellyfin answers this endpoint mid-startup with ASP.NET's default camelCase, before its own
-    # PascalCase serializer is wired up. Responding is therefore not enough: wait for the casing the
-    # rest of the script reads, or every field lookup below fails on a fast-answering server.
+    # Mid-startup it answers in camelCase, so wait for the PascalCase every lookup below reads.
     if $r != null and "StartupWizardCompleted" in ($r | columns) { return $r }
     sleep 2sec
   }

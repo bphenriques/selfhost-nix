@@ -1,6 +1,4 @@
-# filebrowser-quantum base: the reconciler declares proxy-auth users at their host-arranged scopes
-# over the API, parks unlisted names on the empty default scope, deletes accounts the config no
-# longer declares, refuses the admin account to the proxy header, and gates startup on the scopes.
+# The base: proxy-auth users at their scopes, unlisted names parked, stale accounts deleted, admin refused the header.
 { pkgs, common, ... }:
 pkgs.testers.runNixOSTest {
   name = "selfhost-filebrowser-quantum";

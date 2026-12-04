@@ -1,8 +1,4 @@
-# Radarr end-to-end: the generic reconcile must apply a root folder, a download client, a delay profile and
-# the ntfy connection against a real Radarr. radarr-configure is a RemainAfterExit oneshot that errors on
-# any failed API call, so reaching `active` already proves the whole reconcile; the API queries then confirm
-# the resources landed. Radarr exercises the shared media-arr builder (sonarr is identical); prowlarr is
-# wiring-only and covered by the eval test.
+# Radarr end to end through the shared arr builder: reaching `active` proves the reconcile, the queries confirm it.
 { pkgs, common, ... }:
 pkgs.testers.runNixOSTest {
   name = "selfhost-arr";
@@ -76,22 +72,18 @@ pkgs.testers.runNixOSTest {
 
       machine.wait_for_unit("radarr.service")
 
-      # Reaching active means every reconcile call (root folder, download client, delay profile) succeeded —
+      # Reaching active means every reconcile call (root folder, download client, delay profile) succeeded,
       # which also proves the generated API key and the *arr schema-fill path work end to end.
       machine.wait_for_unit("radarr-configure.service")
 
       key = machine.succeed("cat /var/lib/homelab-secrets/radarr-api-key").strip()
 
-      # Confirm the resources actually landed (count entries, not string occurrences). The reconcile reaching
-      # active already proves root folders are create-or-leave (no 405 from the removed update path); the
-      # default profile is best-effort (it may still be seeding), so assert presence, not the profile id.
+      # Count entries, not string occurrences.
       machine.succeed(f"curl -sf -H 'X-Api-Key: {key}' ${api}/rootfolder | jq -e --arg p /mnt/media/movies '.[] | select(.path==$p)' >/dev/null")
       machine.succeed(f"curl -sf -H 'X-Api-Key: {key}' ${api}/downloadclient | jq -e --arg n Transmission '.[] | select(.name==$n)' >/dev/null")
       machine.succeed(f"curl -sf -H 'X-Api-Key: {key}' ${api}/config/mediamanagement | jq -e '.autoUnmonitorPreviouslyDownloadedMovies == false' >/dev/null")
 
-      # Without these, a dead root folder raises an *arr health check that is delivered nowhere.
-      # includeHealthWarnings stays off: warnings are dominated by "update available" and reach Prometheus,
-      # which can filter by health-check source where the *arr cannot.
+      # Health issues need a delivery; warnings stay off, as they are mostly "update available" and reach Prometheus anyway.
       machine.succeed(f"curl -sf -H 'X-Api-Key: {key}' ${api}/notification | jq -e '.[] | select(.name==\"ntfy\") | select(.onHealthIssue and .onHealthRestored and .onManualInteractionRequired and (.includeHealthWarnings == false))' >/dev/null")
 
       # Opting out of duplicate arrival messages must not opt out of the alerting.
@@ -114,7 +106,7 @@ pkgs.testers.runNixOSTest {
           )
       )
 
-      # Idempotent: a second reconcile updates in place — still exactly one client, no duplicates or errors.
+      # Idempotent: a second reconcile updates in place, still exactly one client, no duplicates or errors.
       machine.systemctl("restart radarr-configure.service")
       machine.wait_for_unit("radarr-configure.service")
       count = machine.succeed(f"curl -sf -H 'X-Api-Key: {key}' ${api}/downloadclient | jq --arg n Transmission '[.[] | select(.name==$n)] | length'").strip()

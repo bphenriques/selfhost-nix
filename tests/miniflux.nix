@@ -1,6 +1,4 @@
-# Miniflux: the per-user settings reconcile (configure.nu) applies a preference through the partial-update
-# PUT. The bootstrap admin doubles as the reconcile target — a real user is OIDC-provisioned on first login,
-# which a VM can't drive. Pocket-ID provisions the client so miniflux starts; no OIDC login is performed.
+# The per-user settings reconcile, against the bootstrap admin, since a VM cannot drive an OIDC login.
 { pkgs, common, ... }:
 pkgs.testers.runNixOSTest {
   name = "selfhost-miniflux";

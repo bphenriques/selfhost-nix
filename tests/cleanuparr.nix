@@ -1,6 +1,4 @@
-# Cleanuparr end-to-end: the native service takes over an existing state directory, then the reconcile
-# bootstraps the provisioning account and links the local Sonarr and Transmission. cleanuparr-configure errors
-# on any failed call, so reaching `active` proves it; the queries confirm what landed in the database.
+# Cleanuparr end to end: takes over existing state, bootstraps its account and links Sonarr and Transmission.
 { pkgs, common, ... }:
 pkgs.testers.runNixOSTest {
   name = "selfhost-cleanuparr";

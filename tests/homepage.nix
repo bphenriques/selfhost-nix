@@ -1,5 +1,5 @@
 # homepage (eval-only): the generatedTiles derivation groups opted-in services and externals, and excludes
-# a service that opts out. Tests the framework's tile derivation — not the homepage-dashboard renderer.
+# a service that opts out. Tests the framework's tile derivation: not the homepage-dashboard renderer.
 { pkgs, evalConfig }:
 let
   inherit (pkgs) lib;

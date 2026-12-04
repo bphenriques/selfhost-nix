@@ -25,7 +25,7 @@ the split.
   the failure mode is an unreachable service rather than an unguarded one.
 - **Hardened service units.** Every unit the framework defines runs with `NoNewPrivileges`, `PrivateTmp`,
   `ProtectHome` and the kernel/cgroup protections. A filesystem sandbox (`ProtectSystem = strict`) is added
-  only where the unit runs as root and writes nothing, or writes solely to paths this project owns — a
+  only where the unit runs as root and writes nothing, or writes solely to paths this project owns: a
   reconciler writing into an upstream-owned data dir gets none, because a `ReadWritePaths` that misses a
   path fails at the write rather than at start. Nothing is added to units nixpkgs owns. The notify token
   reaches non-root consumers via systemd `LoadCredential`, so order those after `selfhost.notify.provisioningUnit`.
@@ -73,7 +73,7 @@ $ sudo homelab-secrets cat radicale-password-alice
 that should have generated it. `unknown` means the file sits under a root-only directory, so its state is
 unknowable from where you are rather than absent. Running `ls` as yourself still gives you the whole
 inventory, and it says how many rows a `sudo ls` would resolve. `drift` means the owner or mode on disk is
-not what was declared, which is what a hand-restored key with the wrong ownership looks like — `ls -l`
+not what was declared, which is what a hand-restored key with the wrong ownership looks like: `ls -l`
 shows both values. The generator fixes the mode on its next run, but it is a `RemainAfterExit` oneshot, so
 that run is the next reboot unless you restart it yourself.
 

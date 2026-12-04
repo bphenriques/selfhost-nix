@@ -1,7 +1,5 @@
 #!/usr/bin/env nu
-# WireGuard peers (IPv4 only). This owns the peer file and applies every change to the live interface,
-# so nothing needs a deploy. A device's tier is its address: inside `fullAccessSubnet` it reaches the
-# LAN, anywhere else only the server's restricted ports.
+# WireGuard peers (IPv4), applied live; a device's tier is its address, and inside fullAccessSubnet reaches the LAN.
 let config_file = ($env.WG_CONFIG_FILE? | default "")
 if ($config_file | is-empty) { error make {msg: "WG_CONFIG_FILE required"} }
 let cfg = open $config_file
@@ -123,9 +121,7 @@ def register [name: string, ip: string, pubkey: string, psk: string] {
   sync_peers
 }
 
-# Mints the key, brings the peer up, and renders its QR once. `--conf` prints the config instead, for
-# someone you cannot hand a screen to; what you send is then a live credential, which the restricted
-# tier is what bounds. Losing the output means adding again, the same answer as a lost phone.
+# Mints the key, brings the peer up and shows its QR once; `--conf` prints a live credential instead.
 def "main add" [name: string, --full-access, --conf] {
   require_root
   let addr = (next_ip $full_access)

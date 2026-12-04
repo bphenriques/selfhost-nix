@@ -23,9 +23,7 @@ _final: prev: {
             --prefix PATH : ${prev.lib.makeBinPath [ prev.p7zip ]} \
             --add-flags "cron --path ${backend} --connection-class handler.redis_handler.RomMRedis tasks.cron_config"
 
-          # Upstream gives the `scans` queue a worker of its own; on one worker it goes last so an
-          # hours-long scan is not picked up ahead of the short jobs. --with-scheduler releases the
-          # delayed jobs the watcher enqueues.
+          # `scans` goes last on the one worker, so a long scan never jumps the short jobs; --with-scheduler releases delayed ones.
           makeWrapper ${pythonEnv}/bin/rq $out/bin/romm-worker \
             --chdir ${backend} \
             --set PYTHONPATH ${backend} \

@@ -61,7 +61,7 @@ retargeting leaves no stale grant, and making a topic private revokes it. Reader
 remove` revokes with no deploy, and `status` lists the lot. They survive the reconcile, which only
 deletes rows ntfy owns.
 
-Anything that renders your services — a landing page, a fleet view across hosts — reads the registry
+Anything that renders your services (a landing page, a fleet view across hosts) reads the registry
 directly. An entry already carries `displayName`, `meta.*`, `ingress.enable` and `publicUrl`, and
 `extraConfig` is where your own presentation data rides along on the same entry.
 

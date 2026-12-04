@@ -1,6 +1,4 @@
-# Both consumer patterns in one boot: `admin` owns an external library, `family` is upload-only.
-# No OIDC provider runs here, so `access.model` composes to `native`; that wiring is covered by evaluation
-# rather than by standing up a provider.
+# Both consumer patterns: `admin` owns an external library, `family` uploads; no provider, so the model is native.
 { pkgs, common, ... }:
 let
   contract = ../packages/immich-configure/api-contract.json;

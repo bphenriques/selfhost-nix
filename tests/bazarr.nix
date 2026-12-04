@@ -1,6 +1,4 @@
-# Bazarr end-to-end: services.bazarr.settings pins the API key, localhost bind, *arr link and freeform
-# settings at start, then the reconcile applies language profiles. bazarr-configure errors on any failed
-# call, so reaching `active` proves it; the queries confirm both the settings and the database.
+# Bazarr end to end: settings pinned at start, profiles reconciled; `active` proves it, the queries confirm it.
 { pkgs, common, ... }:
 pkgs.testers.runNixOSTest {
   name = "selfhost-bazarr";

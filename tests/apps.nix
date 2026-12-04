@@ -1,10 +1,4 @@
-# One eval check per app, each enabled *alone* against a bare framework. Granular on purpose: a broken
-# app fails its own check by name rather than one shared "everything" check that stops at the first
-# problem and names none of them.
-#
-# Alone and with no auth provider is the honest worst case — it is what a first `apps.<name>.enable = true`
-# looks like, and it is where the interesting failures live: a missing precondition surfacing as a raw
-# module error, an app that half-wires its backend, or one that would route with nothing authenticating it.
+# One eval check per app, enabled alone with no auth provider (the worst case), so a broken app names itself.
 { pkgs, evalConfig }:
 let
   inherit (pkgs) lib;

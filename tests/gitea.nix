@@ -1,6 +1,4 @@
-# Gitea + a real Pocket-ID, no ingress: the OIDC discovery is unreachable, so gitea must still start
-# (non-fatal provisioning). Also guards admin reconcile, token revoke, SSH-off, and the OIDC-linked
-# source-preserve edge.
+# Gitea with a real Pocket-ID and no ingress must still start; also admin reconcile, SSH off and source preservation.
 { pkgs, common, ... }:
 pkgs.testers.runNixOSTest {
   name = "selfhost-gitea";
@@ -27,9 +25,7 @@ pkgs.testers.runNixOSTest {
         auth.oidc.pocket-id.enable = true;
         apps.gitea.enable = true;
 
-        # A non-fleet-admin user promoted to gitea site-admin via the per-app override (the base `admin`
-        # collides with gitea's bootstrap superuser, and the framework allows only one fleet admin). This
-        # exercises both the override and the promote-via-admin-API path.
+        # Promoted through the per-app override: `admin` is gitea's bootstrap superuser, and there is one fleet admin.
         users.alice = {
           email = "alice@test.local";
           firstName = "Alice";
@@ -42,9 +38,7 @@ pkgs.testers.runNixOSTest {
           };
         };
 
-        # A non-human principal from the shared registry: a Gitea account and an SSH key, but no Unix
-        # identity, since unixAccount.enable is off. The key is deliberately commented, so a mismatch
-        # against gitea's comment-less view would show up as a re-add on every reconcile.
+        # A service account: Gitea account and SSH key, no Unix identity; the key's comment checks comment-less matching.
         serviceAccounts.ci = {
           description = "CI bot";
           services.gitea = {
@@ -75,7 +69,7 @@ pkgs.testers.runNixOSTest {
       machine.wait_for_unit("gitea-configure.service")
       machine.succeed("journalctl -u gitea.service | grep 'OIDC provider unreachable'")
 
-      # alice reconciled to site-admin from the fleet isAdmin — proves the admin-API PATCH works here.
+      # alice reconciled to site-admin from the fleet isAdmin: proves the admin-API PATCH works here.
       machine.succeed("runuser -u gitea -- ${gitea} admin user list --admin | grep -qw alice")
 
       # The service account came from selfhost.serviceAccounts and is a bot.
@@ -90,12 +84,10 @@ pkgs.testers.runNixOSTest {
       # the ephemeral admin token was minted (it can't be revoked here: gitea basic auth is disabled).
       machine.succeed("journalctl -u gitea-configure.service | grep 'Ephemeral admin token left in place'")
 
-      # the built-in SSH server is off by default — nothing listening on 2222.
+      # the built-in SSH server is off by default: nothing listening on 2222.
       machine.fail("ss -tlnH 'sport = :2222' | grep ':2222'")
 
-      # OIDC-linked edge: a non-local account must keep its auth source through an admin change. Add a real
-      # source, mark alice as linked to it (login_type 3) and not-admin, then re-run the reconcile — it must
-      # re-promote her while preserving source_id (the fix echoes the real value, never resetting to 0/unlink).
+      # An OIDC-linked account keeps its source through an admin change: source_id is echoed, never reset to 0.
       machine.succeed("runuser -u gitea -- ${gitea} admin auth add-smtp --name ext --host localhost --port 587 --skip-verify")
       src = machine.succeed("runuser -u gitea -- ${gitea} admin auth list --vertical-bars | grep -w ext | cut -d'|' -f1 | tr -d ' '").strip()
       db = "/var/lib/gitea/data/gitea.db"
@@ -105,9 +97,7 @@ pkgs.testers.runNixOSTest {
       row = machine.succeed("sqlite3 " + db + " \"SELECT is_admin || '|' || login_source || '|' || login_type FROM user WHERE name='alice'\"").strip()
       assert row == "1|" + src + "|3", f"alice should be re-promoted with her source preserved, got: {row} (src={src})"
 
-      # Over-minting guard, which doubles as the key-idempotency check: ci's key is now registered, so a
-      # steady-state reconcile (alice already admin, no new users or keys) must detect no
-      # delta via the CLI and mints no token — the minted-token count stays put across the no-op restart.
+      # A steady-state reconcile finds no delta and mints no token, which also proves key idempotency.
       before = machine.succeed("journalctl -u gitea-configure.service | grep -c 'Ephemeral admin token left in place' || true").strip()
       machine.systemctl("restart gitea-configure.service")
       machine.wait_for_unit("gitea-configure.service")

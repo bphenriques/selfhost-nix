@@ -309,7 +309,7 @@ in
               echo "Generating Wireguard key..."
               (umask 077; wg genkey > ${serverKeyFile})
             fi
-            # Derived from the private key, so regenerate whenever it is missing — not only alongside it.
+            # Derived from the private key, so regenerate whenever it is missing, not only alongside it.
             if [ ! -f "${serverPubKeyFile}" ]; then
               wg pubkey < ${serverKeyFile} > ${serverPubKeyFile}
             fi

@@ -1,6 +1,5 @@
 #!/usr/bin/env nu
-# Gitea post-start setup: admin, user accounts, service-account bots and their SSH keys (admin API + an ephemeral
-# token). The OIDC auth source is provisioned separately, before the server starts (oidc-source.nu).
+# Gitea post-start setup: admin, users, bots and their SSH keys; the OIDC source is oidc-source.nu, pre-start.
 let base_url = $env.GITEA_URL
 let config_flag = $"-c=($env.GITEA_CONFIG)"
 let admin_password = open $env.GITEA_ADMIN_PASSWORD_FILE | str trim
@@ -41,7 +40,7 @@ def admin_token [] {
   }
 }
 
-# Full user records — the API exposes login_name/source_id (which the admin PATCH needs), the CLI doesn't.
+# Full user records: the API exposes login_name/source_id (which the admin PATCH needs), the CLI doesn't.
 def get_users_api [token: string] {
   let r = http get $"($base_url)/api/v1/admin/users?limit=50" --headers { Authorization: $"token ($token)" } --full --allow-errors
   if $r.status != 200 { error make {msg: $"Failed to list users: ($r.status) - ($r.body)"} }
@@ -66,9 +65,7 @@ def key_id [key: string] {
   $key | split row " " | first 2 | str join " "
 }
 
-# Public keys currently registered for a user, from gitea's unauthenticated authorized_keys view. The
-# /api/v1 equivalent answers 401 without a token, and minting one merely to look would defeat the
-# mint-only-on-a-delta rule in main.
+# Keys from the unauthenticated authorized_keys view: the API needs a token, minted only on a delta.
 def user_keys [username: string] {
   let r = http get $"($base_url)/($username).keys" --full --allow-errors
   if $r.status != 200 {
@@ -139,7 +136,7 @@ def main [] {
   for u in $users { ensure_user $u $existing }
 
   # Detect work token-free (CLI admin list + the public keys endpoint), then mint the ephemeral admin token
-  # only on a real delta — a missing SSH key or an admin-status change — so a steady-state run touches nothing.
+  # only on a real delta (a missing SSH key or an admin-status change) so a steady-state run touches nothing.
   let current_admins = list_accounts --admin | get username
   let missing_keys = $users | each {|u|
     let desired = $u.sshKeys? | default []
@@ -154,7 +151,7 @@ def main [] {
   if $tok != null {
     let token = $tok.token
 
-    # SSH keys: add the missing ones (add-only — existing and out-of-band keys are left untouched).
+    # SSH keys: add the missing ones (add-only: existing and out-of-band keys are left untouched).
     for m in $missing_keys { add_key $m.username $m.key $token }
 
     # Admin: reconcile against the live records (now including just-created users); PATCH only on a delta,
@@ -166,9 +163,7 @@ def main [] {
       if $rec != null and $rec.is_admin != $want { set_admin $rec $want $token }
     }
 
-    # The token can't be revoked: token-management endpoints require basic auth, which is disabled (gitea
-    # is OIDC-only), and there's no CLI delete or token expiry. gitea stores only a hash, so the leftover
-    # row is inert (unusable) and just lingers in admin's token list until pruned by hand.
+    # Unrevocable (basic auth is off, no CLI delete), but gitea stores only a hash, so the row is inert.
     print "Ephemeral admin token left in place (not revocable: gitea basic auth is disabled)"
   }
   print "Gitea configuration complete"

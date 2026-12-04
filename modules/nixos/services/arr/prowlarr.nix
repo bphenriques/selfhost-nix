@@ -26,7 +26,7 @@ in
     exporterPort = lib.mkOption {
       type = lib.types.port;
       default = 9711;
-      description = "exportarr listen port (localhost) for Prowlarr metrics. Each *arr needs its own — exportarr defaults them all to 9708.";
+      description = "exportarr listen port (localhost) for Prowlarr metrics. Each *arr needs its own: exportarr defaults them all to 9708.";
     };
   };
 
@@ -43,7 +43,7 @@ in
         access.model = "forwardAuth";
         access.allowedGroups = lib.mkDefault [ cfg.groups.admin ];
         integrations.homepage.group = lib.mkDefault "Admin";
-        # No queue here (an indexer manager imports nothing) — health is the whole signal.
+        # No queue here (an indexer manager imports nothing): health is the whole signal.
         integrations.monitoring = {
           exporters."exportarr-prowlarr" = {
             enable = true;
@@ -116,7 +116,7 @@ in
       environmentFiles = [ cfg.runtimeTemplates."prowlarr.env".path ];
     };
 
-    # Indexer manager: talks to APIs, not the filesystem — no media mount needed.
+    # Indexer manager: talks to APIs, not the filesystem, so no media mount.
     systemd.services.prowlarr = {
       environment = {
         PROWLARR__AUTH__METHOD = "External";

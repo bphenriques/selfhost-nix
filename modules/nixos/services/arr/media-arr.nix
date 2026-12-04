@@ -7,7 +7,7 @@
   defaultPort,
   icon,
   notifyTags,
-  backupResource, # { path = "movie"|"series"; file = "movies.json"; } — the library list to snapshot
+  backupResource, # { path = "movie"|"series"; file = "movies.json"; }: the library list to snapshot
   unmonitorDeletedField, # mediamanagement key for "unmonitor deleted"; differs per arr
   defaultExporterPort,
 }:
@@ -75,12 +75,12 @@ in
     exporterPort = lib.mkOption {
       type = lib.types.port;
       default = defaultExporterPort;
-      description = "exportarr listen port (localhost) for ${displayName} metrics. Each *arr needs its own — exportarr defaults them all to 9708.";
+      description = "exportarr listen port (localhost) for ${displayName} metrics. Each *arr needs its own: exportarr defaults them all to 9708.";
     };
 
     rootFolders = lib.mkOption {
       default = [ ];
-      description = "Root library folders to ensure. Paths only — storage/protocol-agnostic.";
+      description = "Root library folders to ensure. Paths only: storage/protocol-agnostic.";
       type = lib.types.listOf (
         lib.types.submodule {
           options = {
@@ -105,7 +105,7 @@ in
             };
             implementation = lib.mkOption {
               type = lib.types.str;
-              description = ''The *arr download-client implementation (e.g. "Transmission", "Sabnzbd"). No default — you choose.'';
+              description = ''The *arr download-client implementation (e.g. "Transmission", "Sabnzbd"). No default: you choose.'';
             };
             protocol = lib.mkOption {
               type = lib.types.enum [
@@ -126,7 +126,7 @@ in
 
     delayProfile = lib.mkOption {
       default = null;
-      description = "Optional default delay profile. Null = leave ${displayName}'s own default untouched. Carries the protocol preference — acquisition taste, no framework default.";
+      description = "Optional default delay profile. Null = leave ${displayName}'s own default untouched. Carries the protocol preference: acquisition taste, no framework default.";
       type = lib.types.nullOr (
         lib.types.submodule {
           options = {

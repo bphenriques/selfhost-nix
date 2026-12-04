@@ -1,9 +1,4 @@
-# Backup: a target assembles a standalone hook's output and a read-only binding, and rustic snapshots the
-# tree into a local repo. Starting the oneshot exercises the whole pipeline (assemble → init → backup →
-# prune → check). notify is enabled so the per-publisher token env resolves; nothing is actually sent.
-#
-# Two targets share one repository and a foreign host's snapshots are seeded into it, so the same run
-# also covers the scoping that keeps one pipeline's retention off another's snapshots.
+# The whole pipeline in one oneshot; two targets share a repo seeded with foreign snapshots, which covers scoping.
 { pkgs, common, ... }:
 pkgs.testers.runNixOSTest {
   name = "selfhost-backup";
@@ -112,9 +107,7 @@ pkgs.testers.runNixOSTest {
     assert any("target:test" in s["tags"] for s in live), "test target wrote no scope tag"
     assert any("target:other" in s["tags"] for s in live), "other target wrote no scope tag"
 
-    # Seed snapshots that `test`'s retention would drop if they were in its scope. Each backdated seed
-    # needs a same-group companion at the current time, because keep-within is measured from the newest
-    # snapshot in the group: a lone old snapshot is kept no matter how old it is.
+    # Each backdated seed needs a current companion: keep-within counts from the group's newest snapshot.
     machine.succeed(f"{R} backup --host otherhost --tag target:test --time '2020-01-01 00:00:00' /srv/data")
     machine.succeed(f"{R} backup --host otherhost --tag target:test /srv/data")
     machine.succeed(f"{R} backup --tag target:other --time '2020-01-02 00:00:00' /srv/data")

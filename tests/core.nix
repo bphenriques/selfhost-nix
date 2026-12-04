@@ -1,6 +1,4 @@
-# Core smoke test: registry + runtime-secrets + the ntfy provider provision cleanly — the publisher token
-# lands root-owned 0400 (non-root consumers read it via LoadCredential) — and a generate-once secret whose
-# regeneration is gated on the presence of the data it protects (the generateOnce path).
+# Core smoke test: registry, runtime secrets and ntfy provision; the token lands 0400 and generateOnce guards its data.
 { pkgs, common, ... }:
 pkgs.testers.runNixOSTest {
   name = "selfhost-core";
@@ -38,7 +36,7 @@ pkgs.testers.runNixOSTest {
         onMissing.generateOnce = "/var/lib/guard-data";
       };
 
-      # A task publisher (not a system user) — its token is still provisioned root-owned, no chown
+      # A task publisher (not a system user): its token is still provisioned root-owned, no chown
       # gymnastics. Routing failures elsewhere makes it a two-grant publisher.
       tasks.probe = {
         systemdServices = [ "probe-dummy" ];
@@ -72,7 +70,7 @@ pkgs.testers.runNixOSTest {
     secret = machine.succeed("cat /var/lib/homelab-secrets/ntfy-admin-password").strip()
     machine.fail(f"grep -rqF -- '{secret}' /nix/store")
 
-    # ntfy provisions in one shot — no failed-then-restarted units.
+    # ntfy provisions in one shot: no failed-then-restarted units.
     machine.wait_for_unit("ntfy-sh.service")
     machine.wait_for_unit("ntfy-provision.service")
     restarts = machine.succeed("systemctl show ntfy-provision.service -p NRestarts --value").strip()
@@ -133,9 +131,7 @@ pkgs.testers.runNixOSTest {
     status = machine.succeed("ntfy-manage status")
     assert "announce" in status and "probe" in status, status
 
-    # Flipping a topic private must revoke, not merely stop granting. Dropping the line the way a
-    # rebuild would, then restarting the server, is the whole reconcile: provisioned rows are wiped and
-    # rebuilt from config, so an omitted grant is gone.
+    # Making a topic private must revoke: a restart rebuilds provisioned rows from config, so the grant is gone.
     machine.succeed(
         "sed -i -e 's/,everyone:announce:ro//' -e 's/everyone:announce:ro,//' "
         "/var/lib/homelab-secrets/notify-auth.env"
@@ -153,15 +149,13 @@ pkgs.testers.runNixOSTest {
     machine.succeed("getent group machine-probe | cut -d: -f3 | grep -qx 977")
     machine.succeed("test -s /var/lib/homelab-secrets/notify-publishers/offsite")
 
-    # A guard is only safe because restartUnits orders its owning service after the generator, so the
-    # service cannot populate the guarded path before the first generation is decided. ntfy's consumer is
-    # the provisioner, which hashes the admin password; the server reaches it transitively through that.
+    # The guard holds only because restartUnits orders the owner after the generator (ntfy, through its provisioner).
     before = machine.succeed("systemctl show homelab-runtime-secrets.service -p Before --value")
     assert "ntfy-provision.service" in before, before
     provision_before = machine.succeed("systemctl show ntfy-provision.service -p Before --value")
     assert "ntfy-sh.service" in provision_before, provision_before
 
-    # generateOnce — first boot has no guarded data, so the secret is generated.
+    # generateOnce: first boot has no guarded data, so the secret is generated.
     machine.succeed("test -e /var/lib/homelab-secrets/test-guarded")
 
     # Data present + secret lost: leave it absent (a new value would orphan the data) and log why.
@@ -178,9 +172,7 @@ pkgs.testers.runNixOSTest {
     machine.wait_for_unit("homelab-runtime-secrets.service")
     machine.succeed("test -e /var/lib/homelab-secrets/test-guarded")
 
-    # The admin CLI groups by app and resolves a name to the same bytes as reading the path by hand.
-    # Assertions read the captured output rather than piping into grep: the driver runs with pipefail,
-    # and a `grep -q` closing the pipe early makes nushell exit non-zero.
+    # Assert on captured output, not `grep -q`: under pipefail an early close makes nushell exit non-zero.
     overview = machine.succeed("homelab-secrets ls")
     assert "ntfy" in overview, overview
     assert machine.succeed("homelab-secrets cat ntfy-admin-password") == machine.succeed(

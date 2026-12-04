@@ -1,6 +1,5 @@
 #!/usr/bin/env nu
-# Idempotent Cleanuparr reconcile. Config lives in a database behind an authenticated API, so this
-# bootstraps an account, then applies each section read-modify-write to preserve keys we do not declare.
+# Cleanuparr reconcile: bootstraps an account, then read-modify-writes each section to keep undeclared keys.
 let base_url = $env.CLEANUPARR_URL
 let config = open $env.CLEANUPARR_CONFIG_FILE
 

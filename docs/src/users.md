@@ -5,8 +5,8 @@ via `groups`: `admin`, `users`, `guests`. The same groups gate services
 (`access.allowedGroups`) and SMB shares (`storage.shares.smb.shares.<name>.access.groups`). At least one admin user is asserted (more is your call). Per-user
 attributes **mirror the framework's registry**, so where an option lives tells you what it touches:
 
-- A user's per-service config sits at `selfhost.users.<name>.services.<service>` — for *any* service,
-  bundled app or one you registered yourself — mirroring `selfhost.services.<service>`. (`selfhost.apps.<name>`
+- A user's per-service config sits at `selfhost.users.<name>.services.<service>`: for *any* service,
+  bundled app or one you registered yourself: mirroring `selfhost.services.<service>`. (`selfhost.apps.<name>`
   is a deploy shortcut with no per-user surface, so per-user always belongs to the service.)
 - A cross-cutting concern's per-user options sit at `selfhost.users.<name>.<concern>`, mirroring
   `selfhost.<concern>`, e.g. `auth.oidc.enable`.
@@ -46,7 +46,7 @@ holds.
 ## Extending per-user as a consumer
 
 To give your **own** registered service a per-user surface, declare it at
-`selfhost.users.<name>.services.<service>` — the same place a bundled app declares its own, mirroring the
+`selfhost.users.<name>.services.<service>`: the same place a bundled app declares its own, mirroring the
 top-level `selfhost.services.<service>`. Your data rides on the same user object as its identity, so there
 is no parallel user tree to join and identity stays single-source.
 

@@ -1,7 +1,4 @@
-# storage.shares.smb (VM): a real smbd and a real CIFS mount. Covers what eval cannot: the passdb is
-# provisioned from the credential files, the resolved access list actually denies a write or a whole
-# mount, and a second door into one tree stays confined to its subdirectory. Ownership is the host's, so
-# the node sets it up the way a consumer would.
+# A real smbd and CIFS mount: passdb from credentials, denials enforced, a second door confined to its subdirectory.
 { pkgs, common, ... }:
 let
   inherit (pkgs) lib;

@@ -1,6 +1,5 @@
 #!/usr/bin/env nu
-# Idempotent Bazarr reconcile for what lives in the database: language profiles and the default profile id.
-# config.yaml keys are pinned by services.bazarr.settings instead.
+# Bazarr reconcile for what lives in its database (language profiles); config.yaml is services.bazarr.settings.
 let base_url = $env.BAZARR_URL
 let api_key = open $env.BAZARR_API_KEY_FILE | str trim
 let config = open $env.BAZARR_CONFIG_FILE

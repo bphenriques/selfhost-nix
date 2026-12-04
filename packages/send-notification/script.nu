@@ -1,6 +1,5 @@
 #!/usr/bin/env nu
-# Default (ntfy) implementation of the selfhost notify contract.
-# Reads NOTIFY_URL (base url) and NOTIFY_TOKEN_FILE (publisher token) from the environment.
+# The ntfy implementation of the notify contract; reads NOTIFY_URL and NOTIFY_TOKEN_FILE.
 def main [
   --topic: string
   --message: string

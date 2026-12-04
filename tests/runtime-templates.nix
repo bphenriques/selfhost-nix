@@ -1,10 +1,4 @@
-# A template's consumer must see a *substituted* config the first time it starts, not merely after a
-# later rebuild. The VM boots once, so this is first boot by construction.
-#
-# Guards the plain-template path specifically: it is the one whose rendering can be reordered without
-# anything failing loudly, because a missing substitution reaches the service as a config value rather
-# than as an error. The OIDC path is covered end-to-end by vm-forwardauth, where tinyauth cannot start
-# at all without a real client id.
+# A consumer sees substituted values on first start; a reordered render fails silently, as a value rather than an error.
 { pkgs, common, ... }:
 pkgs.testers.runNixOSTest {
   name = "selfhost-runtime-templates";

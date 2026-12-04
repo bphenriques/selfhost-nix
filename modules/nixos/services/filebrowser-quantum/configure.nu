@@ -1,6 +1,4 @@
-# Reconciles FileBrowser Quantum users against the running server.
-# Payload fields are declared in api-contract.json, asserted against /swagger/doc.json by the VM test.
-# The CLI only creates password accounts, so every other login method is declared here instead.
+# Reconciles FileBrowser Quantum users over the API, as the CLI only makes password accounts (api-contract.json).
 let base_url = $env.FILEBROWSER_URL
 let config = open $env.FILEBROWSER_CONFIG_FILE
 let admin = $env.FILEBROWSER_ADMIN_USERNAME

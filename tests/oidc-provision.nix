@@ -1,6 +1,4 @@
-# Nix is the source of truth for OIDC clients: the base pass removes any client, and any credential
-# directory, the config does not declare. This creates both kinds of leftover and asserts they go while
-# the declared client stays.
+# Nix is the source of truth for OIDC clients: undeclared clients and credential dirs go, declared ones stay.
 { pkgs, common, ... }:
 pkgs.testers.runNixOSTest {
   name = "selfhost-oidc-provision";

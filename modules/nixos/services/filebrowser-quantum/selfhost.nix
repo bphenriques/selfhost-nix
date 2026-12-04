@@ -116,7 +116,7 @@ in
 
     (lib.mkIf app.enable {
       warnings = lib.mapAttrsToList (
-        name: _: "selfhost.users.${name}.services.filebrowser-quantum is enabled with no storage grants — empty FileBrowser."
+        name: _: "selfhost.users.${name}.services.filebrowser-quantum is enabled with no storage grants: empty FileBrowser."
       ) (lib.filterAttrs (_: u: u.services.filebrowser-quantum.storage == { }) enabledUsers);
 
       # Grants bind into each user's scope, so a missing one fails the scope check for everyone.

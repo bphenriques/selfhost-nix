@@ -1,13 +1,6 @@
 #!/usr/bin/env nu
-# Two halves, kept apart by ntfy's own `provisioned` flag.
-#
-# Publishers and topic visibility are declared in Nix: `provision` renders them into the auth env file
-# and the server reconciles them on every start, wiping its provisioned rows and rebuilding from the
-# config. Nothing accretes, and dropping a publisher revokes it.
-#
-# Readers are people, so they are created here against the live auth DB and the reconciler never sees
-# them. `ntfy user`/`ntfy access` run with provisioning disabled upstream, which is what makes the two
-# halves safe to mix.
+# Publishers and topic visibility come from Nix and ntfy rebuilds them each start; readers are people, made here.
+# `ntfy user` and `ntfy access` never touch provisioned rows, so the two halves cannot collide.
 let cfg = open $env.NTFY_MANAGE_CONFIG
 
 def require_root [] {
@@ -51,9 +44,7 @@ def existing_or_new_token [path: string] {
   }
 }
 
-# Reported, not deleted. Removing the file would not revoke anything: the account it belongs to is only
-# reconciled if ntfy provisioned it, and a hand-made one keeps working while its sole token copy is gone.
-# This runs unattended on every boot, so it is the wrong place to destroy a credential.
+# Reported, not deleted: removing the file revokes nothing, and this runs unattended on every boot.
 def report_orphan_tokens [declared_files: list<string>] {
   if not ($cfg.tokenDir | path exists) { return }
   let orphans = (

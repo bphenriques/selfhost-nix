@@ -1,8 +1,4 @@
-# RomM: the frontend, the API and the downloads all reach the client through upstream's nginx vhost, so
-# what matters here is that the vhost answers on the registered socket, keeps the API on its own one, and
-# leaves :80 to the gateway. `settings` is checked through what RomM parsed, since a store-linked
-# config.yml it cannot write is the whole point. Pocket-ID provisions the client so the OIDC credentials
-# are rendered into RomM's environment; no OIDC login is performed, the heartbeat reports what it parsed.
+# RomM's vhost on the registered socket, its API on its own, :80 left to the gateway; settings checked as RomM parsed them.
 { pkgs, common, ... }:
 pkgs.testers.runNixOSTest {
   name = "selfhost-romm";

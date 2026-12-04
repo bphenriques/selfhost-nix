@@ -1,9 +1,4 @@
-# The framework must not silently drop a nixpkgs option default. An `attrsOf` option's `default` is
-# discarded the moment anything defines it, so an app that sets one key of `services.<x>.settings` can
-# quietly undo values upstream shipped — Open WebUI's telemetry opt-outs live exactly there.
-#
-# For each attrs-option an app defines, compare the keys nixpkgs would have defaulted against the keys
-# that survive once the app is enabled. Anything lost has to be restated deliberately, or it is a bug.
+# Setting one key of an attrsOf option drops upstream's other defaults (Open WebUI's telemetry opt-outs), so each loss is restated.
 {
   pkgs,
   evalConfig,

@@ -120,7 +120,7 @@ in
 
     warnings = lib.optional (
       enabledUsers == { }
-    ) "selfhost.apps.couchdb: no selfhost.users have services.couchdb.enable — CouchDB will have no accounts.";
+    ) "selfhost.apps.couchdb: no selfhost.users have services.couchdb.enable: CouchDB will have no accounts.";
 
     systemd.services.couchdb-configure = {
       description = "Reconcile CouchDB users and databases from selfhost users";

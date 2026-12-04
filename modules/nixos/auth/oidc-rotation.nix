@@ -20,7 +20,7 @@ let
       pkgs.coreutils
     ];
     text = ''
-      # oidc-rotate [<client>] — rotate one client, or all when no argument is given.
+      # oidc-rotate [<client>]: rotate one client, or all when no argument is given.
       rotate_one() {
         local c="$1"
         echo "Rotating OIDC client secret: $c"

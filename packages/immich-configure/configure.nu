@@ -1,7 +1,4 @@
-# Reconciles Immich: admin bootstrap, user accounts, and optional external libraries.
-# Payload fields are declared in api-contract.json, asserted against /api/spec.json by the VM test.
-# Create-and-update only: dropping a user or library from the config never deletes it, since that
-# would take photos with it.
+# Reconciles Immich (admin, users, libraries), create-and-update only, as a delete would take photos (api-contract.json).
 let base_url = $env.IMMICH_URL
 let config = open $env.IMMICH_CONFIG_FILE
 

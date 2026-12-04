@@ -5,9 +5,7 @@
   nixpkgs,
 }:
 let
-  # nixosTest runs nixpkgs read-only, so the overlay and `allowUnfree` (which `apps.open-webui` needs)
-  # are applied here rather than by a node: a node setting `nixpkgs.*` is what read-only mode rejects,
-  # and that is also why tests import the module dir directly instead of nixosModules.default.
+  # nixosTest runs nixpkgs read-only, so the overlay and allowUnfree are applied here rather than by a node.
   pkgs' =
     (import nixpkgs {
       inherit (pkgs.stdenv.hostPlatform) system;

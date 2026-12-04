@@ -20,9 +20,8 @@ def put_database [name: string] {
   if $r.status not-in [201, 412] { error make {msg: $"Failed to create database ($name): ($r.status) - ($r.body)"} }
 }
 
-# `single_node` in the ini makes /_cluster_setup report itself already done, so the setup action that
-# would create these never runs and the first user PUT 404s. Create them directly instead.
-# `_global_changes` is left out: it costs a write per update and only serves /_db_updates.
+# `single_node` makes /_cluster_setup skip creating these, so the first user PUT 404s; create them directly.
+# `_global_changes` is left out: a write per update, serving only /_db_updates.
 def ensure_system_databases [] {
   for db in ["_users" "_replicator"] { put_database $db }
 }
