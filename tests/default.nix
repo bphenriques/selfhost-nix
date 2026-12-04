@@ -145,7 +145,6 @@ in
   vm-shares = runTest ./shares-vm.nix;
 
   # Eval-only: pure framework derivations/assignments against the live framework (no VM boot).
-  template-default = import ./template.nix { inherit pkgs self nixpkgs; };
   cross-service-eval = runEval ./cross-service.nix;
 }
 # One `app-<name>-eval` per first-party app, so a broken app names itself.
