@@ -1,15 +1,17 @@
-# Test-only stand-ins for nixpkgs breakage the framework does not own; consumers carry the same fixes as
-# overlays. Drop each once nixpkgs catches up.
+# Drop once nixpkgs' romm (5.4.1 still wraps rqscheduler) uses `rq cron`, runs the `scans` queue with --with-scheduler and ships croniter.
 _final: prev: {
-  # romm 5.4's wrappers still run the rq-scheduler daemon upstream dropped for `rq cron`, and a worker
-  # without the `scans` queue or --with-scheduler.
   romm = prev.romm.overrideAttrs (
     finalAttrs: prevAttrs: {
+      passthru = prevAttrs.passthru // {
+        pythonEnv = prevAttrs.passthru.pythonEnv.override (old: {
+          extraLibs = old.extraLibs ++ [ old.python.pkgs.croniter ];
+        });
+      };
+
       postInstall =
         let
           inherit (finalAttrs.passthru) pythonEnv;
           backend = "$out/share/romm/backend";
-          path = prev.lib.makeBinPath [ prev.p7zip ];
         in
         (prevAttrs.postInstall or "")
         + ''
@@ -18,13 +20,16 @@ _final: prev: {
           makeWrapper ${pythonEnv}/bin/rq $out/bin/romm-scheduler \
             --chdir ${backend} \
             --set PYTHONPATH ${backend} \
-            --prefix PATH : ${path} \
+            --prefix PATH : ${prev.lib.makeBinPath [ prev.p7zip ]} \
             --add-flags "cron --path ${backend} --connection-class handler.redis_handler.RomMRedis tasks.cron_config"
 
+          # Upstream gives the `scans` queue a worker of its own; on one worker it goes last so an
+          # hours-long scan is not picked up ahead of the short jobs. --with-scheduler releases the
+          # delayed jobs the watcher enqueues.
           makeWrapper ${pythonEnv}/bin/rq $out/bin/romm-worker \
             --chdir ${backend} \
             --set PYTHONPATH ${backend} \
-            --prefix PATH : ${path} \
+            --prefix PATH : ${prev.lib.makeBinPath [ prev.p7zip ]} \
             --add-flags "worker --path ${backend} --worker-class handler.rq_worker.RomMWorker --connection-class handler.redis_handler.RomMRedis --with-scheduler high default low scans"
         '';
     }

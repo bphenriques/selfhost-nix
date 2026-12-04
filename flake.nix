@@ -35,6 +35,8 @@
     in
     {
       overlays.default = final: _prev: { selfhost = selfhostPackages final; };
+      # A nixpkgs fix apps.romm needs; consumers apply it until nixpkgs catches up.
+      overlays.romm = import ./overlays/romm.nix;
 
       packages = forAllSystems (
         system:

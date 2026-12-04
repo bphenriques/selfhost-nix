@@ -12,11 +12,9 @@ let
     (import nixpkgs {
       inherit (pkgs.stdenv.hostPlatform) system;
       config.allowUnfree = true;
-      overlays = [ nixpkgsFixes ];
+      overlays = [ self.overlays.romm ];
     }).extend
       self.overlays.default;
-
-  nixpkgsFixes = import ./nixpkgs-fixes.nix;
 
   # Minimal valid selfhost base shared by every test (framework + one required admin user).
   common =
@@ -83,7 +81,7 @@ let
           boot.isContainer = true;
           system.stateVersion = "25.11";
           nixpkgs.config.allowUnfree = true;
-          nixpkgs.overlays = [ nixpkgsFixes ];
+          nixpkgs.overlays = [ self.overlays.romm ];
           selfhost = {
             ingress.domain = nixpkgs.lib.mkDefault "test.local";
             users.admin = {
