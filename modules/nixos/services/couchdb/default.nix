@@ -109,6 +109,9 @@ in
       ];
     };
 
+    # Erlang's port mapper otherwise listens on every address and names the node's distribution port.
+    systemd.services.couchdb.environment.ERL_EPMD_ADDRESS = "127.0.0.1";
+
     # nixpkgs creates it without a mode, and local.ini in it carries the admin password hash.
     systemd.tmpfiles.settings."20-couchdb-private".${config.services.couchdb.databaseDir}.z = {
       mode = "0700";

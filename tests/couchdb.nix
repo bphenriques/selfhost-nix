@@ -38,6 +38,10 @@ pkgs.testers.runNixOSTest {
     machine.wait_for_unit("couchdb.service")
     machine.wait_for_unit("couchdb-configure.service")
 
+    # The port mapper stays on loopback.
+    machine.wait_for_open_port(4369)
+    machine.fail("ss -Htln 'sport = :4369' | grep -v -e 127.0.0.1 -e '\\[::1\\]'")
+
     # It reconciled on the first try. CouchDB answers /_up before its system databases exist, so a
     # reconciler that waits on readiness alone 404s on the first user and only succeeds on the retry.
     machine.succeed("test \"$(systemctl show couchdb-configure.service -p NRestarts --value)\" = 0")
