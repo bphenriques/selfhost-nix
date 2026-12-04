@@ -18,7 +18,7 @@
         };
 
         settings = lib.mkOption {
-          type = lib.types.attrs;
+          type = lib.types.attrsOf lib.types.anything;
           default = { };
           description = "Extra homepage tile settings merged into the generated entry (e.g. a `widget`).";
         };

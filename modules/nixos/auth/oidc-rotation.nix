@@ -1,6 +1,7 @@
 # Deliberate OIDC client-secret rotation: an oidc-rotate CLI (always) and an opt-in timer.
 {
   config,
+  options,
   lib,
   pkgs,
   ...
@@ -8,9 +9,9 @@
 let
   cfg = config.selfhost.auth.oidc.rotation;
   oidcCfg = config.selfhost.auth.oidc;
-  prefix = oidcCfg.systemd.clientProvisionUnitPrefix; # provider-agnostic unit name (null until a provider sets it)
+  prefix = oidcCfg.systemd.clientProvisionUnitPrefix; # provider-agnostic unit name, set by the provider
   clientNames = lib.attrNames oidcCfg.clients;
-  hasRotation = prefix != null && clientNames != [ ];
+  hasRotation = options.selfhost.auth.oidc.systemd.clientProvisionUnitPrefix.isDefined && clientNames != [ ];
 
   oidc-rotate = pkgs.writeShellApplication {
     name = "oidc-rotate";

@@ -1,12 +1,13 @@
 {
   lib,
   config,
+  options,
   pkgs,
   ...
 }:
 let
   cfg = config.selfhost;
-  secretsDir = "/var/lib/homelab-secrets"; # persistent
+  inherit (import ./lib.nix { inherit lib; }) secretsDir;
   templatesDir = "/run/homelab-secrets/templates"; # tmpfs; re-rendered each boot
 
   users = config.users.users;
@@ -112,7 +113,11 @@ let
     '';
 
   # One render unit per template: OIDC credentials appear only after the secrets pass, so it can't render them.
-  clientProvisionUnitPrefix = cfg.auth.oidc.systemd.clientProvisionUnitPrefix;
+  clientProvisionUnitPrefix =
+    if options.selfhost.auth.oidc.systemd.clientProvisionUnitPrefix.isDefined then
+      cfg.auth.oidc.systemd.clientProvisionUnitPrefix
+    else
+      null;
   templateOidcClients =
     t:
     lib.filter (

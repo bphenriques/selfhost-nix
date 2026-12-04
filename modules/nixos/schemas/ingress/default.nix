@@ -20,12 +20,7 @@
 
     publicHost = lib.mkOption {
       type = lib.types.str;
-      # Thrown rather than nullOr, so readers need no null branch for a case that cannot occur.
-      default =
-        if selfhostCfg.ingress.domain == null then
-          throw "selfhost.services.${name}.publicHost needs selfhost.ingress.domain, which is unset."
-        else
-          "${config.subdomain}.${selfhostCfg.ingress.domain}";
+      default = "${config.subdomain}.${selfhostCfg.ingress.domain}";
       defaultText = lib.literalMD "`<subdomain>.<ingress.domain>`";
       description = "Public hostname (derived from subdomain and ingress.domain)";
     };

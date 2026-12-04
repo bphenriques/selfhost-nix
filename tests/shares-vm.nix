@@ -174,7 +174,7 @@ pkgs.testers.runNixOSTest {
     with subtest("an undeclared account is revoked, not left behind"):
         machine.succeed("printf 'x\\nx\\n' | smbpasswd -a -s stale")
         assert "stale" in machine.succeed("pdbedit -L")
-        machine.succeed("systemctl restart selfhost-smb-passwords.service")
+        machine.succeed("systemctl restart homelab-smb-passwords.service")
         assert "stale" not in machine.succeed("pdbedit -L")
 
     with subtest("an anonymous session is refused"):

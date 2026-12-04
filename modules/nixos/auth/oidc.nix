@@ -101,14 +101,12 @@ in
 
     systemd = {
       baseProvisionUnit = lib.mkOption {
-        type = lib.types.nullOr lib.types.str;
-        default = null;
+        type = lib.types.str;
         description = "Systemd unit for base OIDC provisioning (users/groups)";
       };
 
       clientProvisionUnitPrefix = lib.mkOption {
-        type = lib.types.nullOr lib.types.str;
-        default = null;
+        type = lib.types.str;
         description = "Prefix for per-client provisioning unit names (provider sets this; e.g. '<provider>-provision-client-' yields '<provider>-provision-client-<name>.service').";
       };
     };
@@ -119,7 +117,7 @@ in
       allDependentServices = lib.concatLists (
         lib.mapAttrsToList (_: client: client.systemd.dependentServices) derivedClients
       );
-      hasProvisionUnits = cfg.systemd.baseProvisionUnit != null;
+      hasProvisionUnits = options.selfhost.auth.oidc.systemd.baseProvisionUnit.isDefined;
       invitedUsers = lib.attrNames (lib.filterAttrs (_: u: u.auth.oidc.inviteByEmail) enabledUsers);
       # Only OIDC users need a dotted domain, so placeholders like `guest@localhost` stay legal elsewhere.
       badEmails = lib.attrNames (

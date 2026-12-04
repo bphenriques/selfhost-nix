@@ -1,4 +1,9 @@
-{ lib, config, ... }:
+{
+  lib,
+  config,
+  options,
+  ...
+}:
 let
   cfg = config.selfhost;
   ingressCfg = cfg.ingress;
@@ -96,7 +101,7 @@ in
       [
         {
           # The wildcard SANs interpolate the domain, so fail here rather than as a raw coercion error.
-          assertion = ingressCfg.domain != null;
+          assertion = options.selfhost.ingress.domain.isDefined;
           message = "selfhost.ingress.traefik.enable requires selfhost.ingress.domain, which is unset.";
         }
         {

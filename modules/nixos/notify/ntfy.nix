@@ -10,7 +10,7 @@ let
   serviceCfg = cfg.services.ntfy;
   inherit (cfg.notify) topics;
 
-  secretsDir = "/var/lib/homelab-secrets";
+  inherit (import ../lib.nix { inherit lib; }) secretsDir;
   tokenDir = "${secretsDir}/notify-publishers";
   # Not server.yml, a world-readable store path: these lines carry password hashes and live tokens.
   authEnvFile = "${secretsDir}/notify-auth.env";

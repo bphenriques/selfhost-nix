@@ -1,6 +1,9 @@
 # Internal helpers shared across framework modules.
 { lib }:
 {
+  # Persistent home of runtime secrets (runtime-secrets.nix); exposed to consumers as `runtimeSecretsDir`.
+  secretsDir = "/var/lib/homelab-secrets";
+
   # Canonical listen address: the `localhost` alias folds into 127.0.0.1 so the two compare equal.
   normalizeHost = host: if host == "localhost" then "127.0.0.1" else host;
 

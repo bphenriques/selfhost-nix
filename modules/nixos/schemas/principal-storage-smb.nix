@@ -1,7 +1,7 @@
 # Per-principal SMB surface for users and service accounts; share grants live on the share.
 { name, lib, ... }:
 let
-  secretsDir = "/var/lib/homelab-secrets"; # persistent, see runtime-secrets.nix
+  inherit (import ../lib.nix { inherit lib; }) secretsDir;
 in
 {
   options.storage.smb = {

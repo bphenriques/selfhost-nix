@@ -59,7 +59,7 @@ let
     };
 
   provisionPasswords = pkgs.writeShellApplication {
-    name = "selfhost-smb-passwords";
+    name = "homelab-smb-passwords";
     runtimeInputs = [
       pkgs.coreutils
       config.services.samba.package
@@ -261,7 +261,7 @@ in
           pname: _p:
           lib.nameValuePair "smb-password-${pname}" {
             bytes = 12; # typed into a device by hand
-            restartUnits = [ "selfhost-smb-passwords.service" ];
+            restartUnits = [ "homelab-smb-passwords.service" ];
           }
         )
         (
@@ -271,7 +271,7 @@ in
         );
 
     # No filesystem sandbox: samba's passdb is relocatable, and a missed ReadWritePaths fails at the write.
-    systemd.services.selfhost-smb-passwords = {
+    systemd.services.homelab-smb-passwords = {
       description = "Provision SMB passwords";
       before = [ "samba-smbd.service" ];
       requiredBy = [ "samba-smbd.service" ];

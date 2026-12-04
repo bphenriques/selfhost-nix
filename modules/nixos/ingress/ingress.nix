@@ -2,9 +2,8 @@
 {
   options.selfhost.ingress = {
     domain = lib.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      default = null;
-      description = "Base domain for publicly routed services (e.g. 'home.example.com'). Required once any service enables ingress; a host that routes nothing may leave it null.";
+      type = lib.types.str;
+      description = "Base domain for publicly routed services (e.g. 'home.example.com'). Required once any service enables ingress; a host that routes nothing leaves it unset.";
     };
 
     hosts = lib.mkOption {

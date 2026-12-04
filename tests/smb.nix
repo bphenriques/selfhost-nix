@@ -7,7 +7,7 @@ let
   base = {
     enable = true;
     hostname = "192.168.1.10";
-    credentialsPath = "/run/secrets/smb";
+    credentialsFile = "/run/secrets/smb";
   };
 
   cfg = evalConfig {

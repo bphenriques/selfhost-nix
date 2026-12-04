@@ -1,7 +1,7 @@
 # Radicale's per-service-account surface, beside the app like ./user.nix. Access comes from the owner's grant.
 { lib, ... }:
 let
-  secretsDir = "/var/lib/homelab-secrets"; # persistent, see runtime-secrets.nix
+  inherit (import ../../lib.nix { inherit lib; }) secretsDir;
 in
 {
   options.selfhost.serviceAccounts = lib.mkOption {

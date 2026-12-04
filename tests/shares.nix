@@ -114,7 +114,7 @@ let
   };
 
   share = name: cfg.services.samba.settings.${name};
-  passwords = cfg.systemd.services.selfhost-smb-passwords;
+  passwords = cfg.systemd.services.homelab-smb-passwords;
 
   fires =
     module: infix:

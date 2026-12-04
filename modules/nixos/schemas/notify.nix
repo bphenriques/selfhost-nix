@@ -7,7 +7,7 @@
   ...
 }:
 let
-  tokenDir = "/var/lib/homelab-secrets/notify-publishers";
+  tokenDir = "${(import ../lib.nix { inherit lib; }).secretsDir}/notify-publishers";
 in
 {
   options.integrations.notify = lib.mkOption {

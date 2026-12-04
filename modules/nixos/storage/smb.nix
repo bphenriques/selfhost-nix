@@ -67,7 +67,7 @@ in
       description = "IP or hostname of the SMB server; prefer an IP or /etc/hosts entry for reliable resolution at boot.";
     };
 
-    credentialsPath = lib.mkOption {
+    credentialsFile = lib.mkOption {
       type = lib.types.str;
       description = "Path to the SMB credentials file (must be provided by the host, e.g. via sops-nix)";
     };
@@ -142,7 +142,7 @@ in
           "noexec"
           "vers=default"
 
-          "credentials=${cfg.credentialsPath}"
+          "credentials=${cfg.credentialsFile}"
 
           "_netdev"
           "nofail"
