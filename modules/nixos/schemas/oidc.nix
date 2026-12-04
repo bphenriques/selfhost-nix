@@ -79,16 +79,6 @@ in
               description = "Systemd services needing this client's credentials; auto-wired requires/after/partOf.";
             };
 
-            loadCredentials = lib.mkOption {
-              type = lib.types.listOf lib.types.str;
-              default = [
-                "oidc-id:${config.id.file}"
-                "oidc-secret:${config.secret.file}"
-              ];
-              readOnly = true;
-              description = "Ready-to-use LoadCredential entries for systemd services";
-            };
-
             supplementaryGroups = lib.mkOption {
               type = lib.types.listOf lib.types.str;
               default = [ config.group ];
