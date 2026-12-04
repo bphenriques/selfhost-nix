@@ -26,8 +26,7 @@ pkgs.testers.runNixOSTest {
     };
 
     selfhost.apps.bazarr = {
-      enable = true;
-      sonarr.apiKeyFile = "/var/lib/homelab-secrets/sonarr-api-key";
+      enable = true; # the local Sonarr links itself
       languageProfiles = [
         {
           name = "English";

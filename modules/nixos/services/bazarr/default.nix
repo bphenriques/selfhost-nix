@@ -92,12 +92,6 @@ in
       description = "exportarr listen port (localhost) for Bazarr metrics.";
     };
 
-    dataDir = lib.mkOption {
-      type = lib.types.str;
-      default = "/var/lib/bazarr";
-      description = "Bazarr state directory (config.yaml, database, logs).";
-    };
-
     apiKeyFile = lib.mkOption {
       type = lib.types.str;
       readOnly = true;
@@ -108,13 +102,15 @@ in
 
     sonarr = lib.mkOption {
       type = lib.types.nullOr (lib.types.submodule (arrLinkModule "sonarr" "Sonarr" 8989));
-      default = null;
+      default = if cfg.apps.sonarr.enable then { } else null;
+      defaultText = lib.literalMD "the local Sonarr when `apps.sonarr.enable`, else null";
       description = "Sonarr to pull the series library from. Null = Bazarr handles no TV.";
     };
 
     radarr = lib.mkOption {
       type = lib.types.nullOr (lib.types.submodule (arrLinkModule "radarr" "Radarr" 7878));
-      default = null;
+      default = if cfg.apps.radarr.enable then { } else null;
+      defaultText = lib.literalMD "the local Radarr when `apps.radarr.enable`, else null";
       description = "Radarr to pull the movie library from. Null = Bazarr handles no movies.";
     };
 
@@ -227,7 +223,7 @@ in
             runtimeInputs = [ pkgs.coreutils ];
             # Subtitles live beside the media; only the profile/assignment state needs a snapshot.
             text = ''
-              cp "${app.dataDir}/db/bazarr.db" "$OUTPUT_DIR/bazarr.db"
+              cp "${config.services.bazarr.dataDir}/db/bazarr.db" "$OUTPUT_DIR/bazarr.db"
             '';
           };
         };
@@ -249,7 +245,6 @@ in
 
     services.bazarr = {
       enable = true;
-      inherit (app) dataDir;
       settings = lib.mkMerge [
         {
           general = {
