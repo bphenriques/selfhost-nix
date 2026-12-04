@@ -13,6 +13,7 @@ grants live next to the path, named after the registry they come from.
 selfhost = {
   users.alice = {
     groups = [ "family" ];                    # the same group that gates services
+    unixAccount.enable = true;                 # smbd drops to the connecting user
     storage.smb = {
       enable = true;
       passwordFile = config.sops.secrets."samba/alice-password".path;
@@ -55,7 +56,7 @@ It is additive: a person holding several groups gets the most permissive grant a
 `access.users` **takes precedence** over whatever the groups produced for that person, in either
 direction. `"ro"` downgrades a group's `"rw"`, and `"none"` revokes the grant outright:
 
-```nix
+```nix,ignore
 access = {
   groups.family = "rw";
   users.teenager = "none";                    # in `family`, but not on this share
@@ -74,7 +75,7 @@ smbd drops to the connecting principal, so the files need a group every principa
 This module does not pick one: whether that is a group per dataset, ACLs or something else depends on your
 storage. The common shape is a setgid group per tree, with any number of doors into it:
 
-```nix
+```nix,ignore
 let
   shares = config.selfhost.storage.shares.smb.shares;
   doors = [ "media" "movies" ];               # movies.path is /srv/storage/media/movies
@@ -127,7 +128,7 @@ the root filesystem beneath it.
 One: `path`. Everything else samba already exposes stays samba's. Windows "Previous Versions" is the
 example: this module sets no `shadow:*` keys, so a host adds them for its own snapshot layout:
 
-```nix
+```nix,ignore
 services.samba.settings = lib.mapAttrs (_: _: {
   "vfs objects" = "shadow_copy2";
   "shadow:snapdir" = ".zfs/snapshot";          # BTRFS would name its own

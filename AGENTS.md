@@ -60,6 +60,7 @@ Opinionated NixOS modules for a single-admin selfhost. Architecture is in [READM
 - `nix build .#docs` builds the mdBook in `docs/`. Chapters in `docs/src/`, ordered by `SUMMARY.md`. `docs.nix` injects the options reference. Preview with `mdbook serve docs`.
 - Chapters explain a subsystem's model, never its options.
 - Update the chapter in the same change as the behaviour.
+- Every ```nix block in the README and `docs/src/` is evaluated by `docs-<page>-eval`. Fence a fragment that cannot stand alone as ```nix,ignore.
 
 ## CLIs (`packages/`)
 

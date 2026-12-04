@@ -13,7 +13,7 @@ attributes **mirror the framework's registry**, so where an option lives tells y
 - The same per-principal options are declared on `selfhost.serviceAccounts.<name>`, so a machine and a
   person are configured the same way. See [Shares](shares.md) for `storage.smb`.
 
-```nix
+```nix,ignore
 selfhost.users.alice = {
   groups = [ "admin" ];
   services.filebrowser-quantum = { enable = true; storage = { … }; }; # per-user config for that service
@@ -50,7 +50,7 @@ To give your **own** registered service a per-user surface, declare it at
 top-level `selfhost.services.<service>`. Your data rides on the same user object as its identity, so there
 is no parallel user tree to join and identity stays single-source.
 
-```nix
+```nix,ignore
 # your module: a typed per-user fragment for your service
 options.selfhost.users = lib.mkOption {
   type = lib.types.attrsOf (lib.types.submodule {
@@ -62,7 +62,7 @@ options.selfhost.users = lib.mkOption {
 Read it back off `config.selfhost.users.<name>`, which carries both the framework's `username`/`isAdmin`/…
 and your per-service options:
 
-```nix
+```nix,ignore
 lib.filterAttrs (_: u: u.services.jellyfin.enable) config.selfhost.users
 ```
 

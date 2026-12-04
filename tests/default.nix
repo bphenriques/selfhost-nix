@@ -148,6 +148,8 @@ in
 }
 # One `app-<name>-eval` per first-party app, so a broken app names itself.
 // import ./apps.nix { inherit pkgs evalConfig; }
+# One `docs-<file>-eval` per page with examples, so a stale example names its page.
+// import ./docs-examples.nix { inherit pkgs evalConfig; }
 // {
   vm-wireguard = runTest ./wireguard-vm.nix;
   wireguard-eval = runEval ./wireguard.nix;
@@ -156,7 +158,6 @@ in
   smb-eval = runEval ./smb.nix;
   shares-eval = runEval ./shares.nix;
   ports-eval = runEval ./ports.nix;
-  readme-example-eval = runEval ./readme.nix;
   entry-defaults-eval = runEval ./entry-defaults.nix;
   upstream-defaults-eval = import ./upstream-defaults.nix { inherit pkgs evalConfig bareConfig; };
   listening-ports-eval = runEval ./listening-ports.nix;

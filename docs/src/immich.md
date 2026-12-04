@@ -55,7 +55,7 @@ Uploaded photos live under Immich's media location, not in your external librari
 covers them. They are far too large to copy through a backup hook, so bind them into a target instead,
 which mounts them read-only with no second copy:
 
-```nix
+```nix,ignore
 selfhost.backup.targets.<name>.bindings = {
   "/immich/library" = "${config.services.immich.mediaLocation}/library";
   "/immich/upload"  = "${config.services.immich.mediaLocation}/upload";

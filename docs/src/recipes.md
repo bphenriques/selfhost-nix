@@ -36,6 +36,7 @@ in
       BASE_URL = svc.publicUrl;
       OAUTH2_PROVIDER = "oidc";
       OAUTH2_USER_CREATION = 1;
+      CREATE_ADMIN = 0; # users arrive through OIDC
       OAUTH2_OIDC_DISCOVERY_ENDPOINT = oidc.provider.issuerUrl;
       OAUTH2_OIDC_PROVIDER_NAME = oidc.provider.displayName;
       OAUTH2_REDIRECT_URL = builtins.head svc.access.oidc.callbackURLs;
@@ -75,7 +76,7 @@ The one rule is the publish address. Podman and docker DNAT published ports them
 firewall's input rules, so a port on `0.0.0.0` is reachable from the LAN whatever
 `networking.firewall.allowedTCPPorts` says. Publish to loopback and that stops mattering:
 
-```nix
+```nix,ignore
 virtualisation.oci-containers.containers.papra.ports = [ "127.0.0.1:${toString svc.port}:8080" ];
 ```
 

@@ -6,7 +6,7 @@
 
 ## Add the flake input
 
-```nix
+```nix,ignore
 # flake.nix
 inputs.selfhost-nix.url = "github:bphenriques/selfhost-nix";
 inputs.selfhost-nix.inputs.nixpkgs.follows = "nixpkgs";
@@ -14,7 +14,7 @@ inputs.selfhost-nix.inputs.nixpkgs.follows = "nixpkgs";
 
 Import the module into a host:
 
-```nix
+```nix,ignore
 imports = [ inputs.selfhost-nix.nixosModules.default ];
 ```
 
