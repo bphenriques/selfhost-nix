@@ -128,7 +128,6 @@ in
 
     services.gitea = {
       enable = true;
-      database.type = "sqlite3";
       settings = {
         server = {
           HTTP_ADDR = "127.0.0.1";
@@ -145,11 +144,11 @@ in
         };
         service = {
           DISABLE_REGISTRATION = true;
-          ENABLE_NOTIFY_MAIL = false;
+          ENABLE_NOTIFY_MAIL = lib.mkDefault false;
           ENABLE_BASIC_AUTHENTICATION = false;
         };
         session = {
-          PROVIDER = "file";
+          PROVIDER = lib.mkDefault "file";
           COOKIE_SECURE = true;
         };
         oauth2.ENABLED = false; # Gitea is an OIDC client, not a provider.
@@ -163,17 +162,18 @@ in
           ENABLE_OPENID_SIGNIN = false;
           ENABLE_OPENID_SIGNUP = false;
         };
+        # Taste and features, left to the consumer.
         repository = {
-          DEFAULT_PRIVATE = "private";
-          ENABLE_PUSH_CREATE_USER = true;
+          DEFAULT_PRIVATE = lib.mkDefault "private";
+          ENABLE_PUSH_CREATE_USER = lib.mkDefault true;
         };
-        ui.DEFAULT_THEME = "gitea-dark";
-        mailer.ENABLED = false;
-        packages.ENABLED = false;
-        "cron.update_checker".ENABLED = false;
-        indexer.REPO_INDEXER_ENABLED = false;
-        other.SHOW_FOOTER_VERSION = false;
-        actions.ENABLED = false;
+        ui.DEFAULT_THEME = lib.mkDefault "gitea-dark";
+        mailer.ENABLED = lib.mkDefault false;
+        packages.ENABLED = lib.mkDefault false;
+        "cron.update_checker".ENABLED = lib.mkDefault false;
+        indexer.REPO_INDEXER_ENABLED = lib.mkDefault false;
+        other.SHOW_FOOTER_VERSION = lib.mkDefault false;
+        actions.ENABLED = lib.mkDefault false;
       };
     };
 
