@@ -63,7 +63,7 @@ let
     blackbox = {
       enable = true;
       listenAddress = lib.mkDefault "127.0.0.1";
-      port = mon.blackboxPort;
+      port = lib.mkDefault 9116;
       configFile = yaml.generate "blackbox.yml" {
         modules = {
           http_2xx = {
@@ -128,7 +128,7 @@ let
         }
         {
           target_label = "__address__";
-          replacement = "127.0.0.1:${toString mon.blackboxPort}";
+          replacement = "127.0.0.1:${toString config.services.prometheus.exporters.blackbox.port}";
         }
       ];
     }) byModule
@@ -202,8 +202,8 @@ let
     ++ lib.optionals hasHealthchecks [
       {
         name = "healthcheck/blackbox";
+        inherit (config.services.prometheus.exporters.blackbox) port;
         host = config.services.prometheus.exporters.blackbox.listenAddress;
-        port = mon.blackboxPort;
       }
     ];
 in
@@ -213,34 +213,10 @@ in
       description = "Prometheus monitoring (metrics, healthchecks, alert rules). Prometheus and Alertmanager stay unrouted until a forward-auth provider is active.";
     };
 
-    prometheusPort = lib.mkOption {
-      type = lib.types.port;
-      default = 9090;
-      description = "Prometheus listen port (localhost, behind ingress).";
-    };
-
-    blackboxPort = lib.mkOption {
-      type = lib.types.port;
-      default = 9116;
-      description = "Blackbox-exporter listen port (localhost) for service healthchecks.";
-    };
-
-    retentionTime = lib.mkOption {
-      type = lib.types.str;
-      default = "365d";
-      description = "Prometheus metrics retention time.";
-    };
-
     retentionSize = lib.mkOption {
       type = lib.types.str;
       default = "5GB";
       description = "Prometheus metrics retention size cap (the effective bound).";
-    };
-
-    scrapeInterval = lib.mkOption {
-      type = lib.types.str;
-      default = "60s";
-      description = "Global Prometheus scrape and evaluation interval.";
     };
 
     scopes = lib.mkOption {
@@ -276,7 +252,7 @@ in
         meta.homepage = "https://prometheus.io";
         meta.description = "Metrics";
         meta.category = lib.mkDefault "monitoring";
-        port = mon.prometheusPort;
+        inherit (config.services.prometheus) port;
         healthcheck.path = "/-/healthy";
         access.model = "forwardAuth"; # Prometheus authenticates nobody
         access.allowedGroups = lib.mkDefault [ cfg.groups.admin ];
@@ -311,15 +287,15 @@ in
       services.prometheus = {
         enable = true;
         listenAddress = prometheusCfg.host;
-        inherit (prometheusCfg) port;
-        retentionTime = lib.mkDefault mon.retentionTime;
+        retentionTime = lib.mkDefault "365d";
         extraFlags = [
           "--storage.tsdb.retention.size=${mon.retentionSize}"
           "--storage.tsdb.wal-compression"
         ];
-        globalConfig = lib.mkDefault {
-          scrape_interval = mon.scrapeInterval;
-          evaluation_interval = mon.scrapeInterval;
+        # Per key, so a consumer overriding one keeps the other.
+        globalConfig = {
+          scrape_interval = lib.mkDefault "60s";
+          evaluation_interval = lib.mkDefault "60s";
         };
         exporters = allExporters;
         scrapeConfigs = allScrapeConfigs;
