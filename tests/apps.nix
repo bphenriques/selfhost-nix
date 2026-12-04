@@ -44,15 +44,21 @@ let
     };
   };
 
+  # Host config an app asserts but leaves to the host.
+  hostConfig.wireguard.networking.nftables.enable = true;
+
   mkAppCheck =
     name: extra:
     let
-      cfg = evalConfig {
-        selfhost.apps.${name} = {
-          enable = true;
+      cfg = evalConfig (
+        {
+          selfhost.apps.${name} = {
+            enable = true;
+          }
+          // extra;
         }
-        // extra;
-      };
+        // hostConfig.${name} or { }
+      );
       failed = lib.filter (a: !a.assertion) cfg.assertions;
       # Not every app registers under its own name (none currently differ, but don't assume).
       entry = cfg.selfhost.services.${name} or null;

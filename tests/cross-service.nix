@@ -17,6 +17,7 @@ let
   cfg = evalConfig (
     { config, pkgs, ... }:
     {
+      networking.nftables.enable = true; # WireGuard's access table
       selfhost = {
         mail = {
           host = "smtp.test.local";

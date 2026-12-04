@@ -221,6 +221,10 @@ in
       {
         assertions = [
           {
+            assertion = config.networking.nftables.enable;
+            message = "selfhost.apps.wireguard: its access rules are an nftables table, which nixpkgs ignores unless networking.nftables.enable is set. The firewall backend is the host's choice, so set it there.";
+          }
+          {
             assertion = wg.fullAccessSubnet == null || within wg.fullAccessSubnet wg.clientSubnet;
             message = "selfhost.apps.wireguard.fullAccessSubnet (${toString wg.fullAccessSubnet}) must be a block within clientSubnet (${wg.clientSubnet}); a device's tier is its address, so an address outside the client subnet is one nothing routes.";
           }
@@ -353,7 +357,6 @@ in
 
       # One table, so `nft list table` shows all of it and a reload is atomic.
       {
-        networking.nftables.enable = true;
         networking.nftables.tables.wireguard-access = {
           family = "inet";
           content = restrictChain + lanChains;

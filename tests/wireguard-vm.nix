@@ -6,6 +6,7 @@
 let
   wireguard = {
     imports = [ common ];
+    networking.nftables.enable = true;
     selfhost.apps.wireguard = {
       enable = true;
       address = "10.100.0.1/24";
