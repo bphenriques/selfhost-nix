@@ -272,8 +272,8 @@ in
             runtimeInputs = [ pkgs.curl ];
             text = ''
               key="$(cat "${cfg.runtimeSecrets.${apiKeySecret}.path}")"
-              curl --fail --silent --show-error --location \
-                --header "X-Api-Key: $key" \
+              # printf is a builtin, so the key never reaches an argv.
+              printf 'header = "X-Api-Key: %s"\n' "$key" | curl --config - --fail --silent --show-error --location \
                 --output "$OUTPUT_DIR/${backupResource.file}" \
                 "${serviceCfg.url}/api/v3/${backupResource.path}"
             '';

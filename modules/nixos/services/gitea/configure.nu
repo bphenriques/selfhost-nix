@@ -121,8 +121,9 @@ def ensure_user [user: record, existing: list<record>] {
     return
   }
   if $found != null { return }
-  let password = (random chars --length 32)
-  gitea $config_flag admin user create --username $user.username --password $password --email $user.email --must-change-password=false
+  # Never used (sign-in is OIDC), so Gitea generates it and the output, which prints it, is dropped.
+  let r = gitea $config_flag admin user create --username $user.username --random-password --email $user.email --must-change-password=false | complete
+  if $r.exit_code != 0 { error make {msg: $"Failed to create '($user.username)': ($r.stderr)"} }
   print $"Created user '($user.username)'"
 }
 

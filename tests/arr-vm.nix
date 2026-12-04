@@ -135,6 +135,10 @@ pkgs.testers.runNixOSTest {
       # ...and unmonitor-deleted is forced back off: a half-restored share must not unmonitor the library.
       machine.succeed(f"curl -sf -H 'X-Api-Key: {key}' ${api}/config/mediamanagement | jq -e '.autoUnmonitorPreviouslyDownloadedMovies == false' >/dev/null")
 
+      # The backup hook fetches the library list with the generated key.
+      machine.succeed("mkdir -p /tmp/radarr-backup && OUTPUT_DIR=/tmp/radarr-backup ${pkgs.lib.getExe nodes.machine.selfhost.services.radarr.backup.package}")
+      machine.succeed("jq -e 'type == \"array\"' /tmp/radarr-backup/movies.json")
+
       # exportarr must actually authenticate against Radarr, not merely listen: system_health_issues only
       # appears once the health collector has talked to the API with the generated key.
       machine.wait_for_unit("prometheus-exportarr-radarr-exporter.service")
