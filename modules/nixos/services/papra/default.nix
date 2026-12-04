@@ -42,8 +42,7 @@ in
           callbackURLs = lib.mkDefault [ "${serviceCfg.publicUrl}/api/auth/oauth2/callback/${oidcCfg.provider.internalName}" ];
           systemd.dependentServices = [ "papra" ];
         };
-        healthcheck.path = "/";
-        healthcheck.probeModule = "http_any";
+        healthcheck.path = "/api/health"; # 500 while the database is unhealthy
         storage.users = [ papraCfg.user ];
       };
 

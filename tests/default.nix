@@ -139,6 +139,7 @@ in
   vm-bazarr = runTest ./bazarr.nix;
   vm-cleanuparr = runTest ./cleanuparr.nix;
   vm-immich = runTest ./immich.nix;
+  vm-papra = runTest ./papra.nix;
   vm-jellyfin = runTest ./jellyfin.nix;
   vm-shares = runTest ./shares-vm.nix;
 
