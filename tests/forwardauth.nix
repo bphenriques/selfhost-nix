@@ -1,6 +1,5 @@
-# Forward-auth: a forwardAuth-gated route challenges an unauthenticated request (tinyauth → not 200, never
-# reaches the backend). Needs the real auth stack — Pocket-ID provisions tinyauth's client, Traefik carries
-# the middleware.
+# Forward-auth: tinyauth challenges an unauthenticated request to a gated route, which never reaches the
+# backend. Needs the real auth stack: Pocket-ID provisions tinyauth's client, Traefik carries the middleware.
 {
   pkgs,
   common,
@@ -47,13 +46,13 @@ pkgs.testers.runNixOSTest {
 
     url = "--resolve hello.test.local:443:127.0.0.1 https://hello.test.local/"
 
-    # Unauthenticated: the middleware consults tinyauth and the request never reaches hello. (In-VM tinyauth
-    # returns 500 rather than a clean 302 — it can't resolve the OIDC issuer without DNS — but the route is
-    # gated, which is the property under test: drop the middleware and hello would answer 200.)
+    # Unauthenticated: Traefik asks tinyauth, which refuses, and the request never reaches hello. In the VM the
+    # client sees a 500 rather than the login redirect, so tinyauth's own 401 is what proves the gate.
     status = machine.wait_until_succeeds(
         "curl -sk -o /dev/null -w '%{http_code}' " + url, timeout=60
     ).strip()
     assert status != "200", f"forwardAuth did not gate the route (got {status})"
+    machine.succeed("journalctl -u tinyauth | grep -q 'path=/api/auth/traefik status=401'")
     machine.fail("curl -sk " + url + " | grep 'hello from selfhost' >/dev/null")
   '';
 }
