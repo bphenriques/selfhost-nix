@@ -104,6 +104,12 @@ pkgs.testers.runNixOSTest {
 
     assert api("/System/Configuration/encoding")["EncodingThreadCount"] == 2
 
+    # Rebound to loopback after the in-process restart, with the local proxy trusted.
+    network = api("/System/Configuration/network")
+    assert network["LocalNetworkAddresses"] == ["127.0.0.1"], network
+    assert network["KnownProxies"] == ["127.0.0.1"], network
+    machine.fail("ss -tlnH 'sport = :8096' | grep -vq 127.0.0.1")
+
     users = {u["Name"]: u for u in api("/Users")}
     assert "admin" in users, users
     assert users["admin"]["Policy"]["EnableSubtitleManagement"] is True, users

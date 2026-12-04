@@ -194,6 +194,21 @@ def ensure_users [headers: list<any>] {
   }
 }
 
+# Bind and proxy addresses apply only on restart, which Jellyfin performs in-process.
+def ensure_network [headers: list<any>] {
+  let current = get_config $headers "/System/Configuration/network"
+  let desired = $current | merge $config.network
+  if $current == $desired {
+    print "Network configuration up to date"
+    return
+  }
+  post_config $headers "/System/Configuration/network" $desired
+  post_config $headers "/System/Restart" {}
+  print "Network configuration updated, restarting Jellyfin"
+  sleep 5sec
+  wait_ready | ignore
+}
+
 def main [] {
   let info = wait_ready
   print "Jellyfin is ready"
@@ -212,5 +227,6 @@ def main [] {
   ensure_libraries $headers
   print "Reconciling users..."
   ensure_users $headers
+  ensure_network $headers
   print "Jellyfin configuration complete"
 }

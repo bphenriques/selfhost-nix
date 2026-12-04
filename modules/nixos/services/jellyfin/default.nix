@@ -21,6 +21,11 @@ let
         trickplay
         libraries
         ;
+      # Loopback only, behind the local proxy, whose forwarded headers name the real client.
+      network = {
+        LocalNetworkAddresses = [ serviceCfg.host ];
+        KnownProxies = [ "127.0.0.1" ];
+      };
       users = lib.mapAttrsToList (_: u: {
         inherit (u) username;
         inherit (u.services.jellyfin) passwordFile;

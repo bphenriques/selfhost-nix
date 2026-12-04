@@ -13,7 +13,7 @@ the split.
   names the data path a key protects, and a key lost while that data survives is left *absent and logged*,
   never silently replaced.
 - **The edge is the only public surface for HTTP.** Services bind `127.0.0.1`, and the reverse proxy fronts them.
-  Jellyfin is the exception: it listens on every address, so keep its port closed in the host firewall.
+  Jellyfin binds loopback too, though its startup page listens on every address for its first seconds.
   The non-HTTP exceptions each carry their own opt-in and are visible as such: the WireGuard tunnel, Gitea's
   SSH server, and the SMB server. Every socket the framework binds is registered, and one assertion checks
   the whole set for collisions.
