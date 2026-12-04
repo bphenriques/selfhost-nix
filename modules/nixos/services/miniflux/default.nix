@@ -102,6 +102,8 @@ in
       startLimitBurst = 3;
       serviceConfig = {
         Type = "oneshot";
+        DynamicUser = true;
+        LoadCredential = [ "admin-password:${config.selfhost.runtimeSecrets.miniflux-admin-password.path}" ];
         RemainAfterExit = true;
         TimeoutStartSec = 600;
         Restart = "on-failure";
@@ -117,7 +119,7 @@ in
       environment = {
         MINIFLUX_URL = serviceCfg.url;
         MINIFLUX_ADMIN_USERNAME = "admin";
-        MINIFLUX_ADMIN_PASSWORD_FILE = config.selfhost.runtimeSecrets.miniflux-admin-password.path;
+        MINIFLUX_ADMIN_PASSWORD_FILE = "%d/admin-password";
         MINIFLUX_USERS_FILE = usersFile;
       };
       script = lib.getExe miniflux-configure;

@@ -287,6 +287,8 @@ in
       startLimitBurst = 3;
       serviceConfig = {
         Type = "oneshot";
+        DynamicUser = true;
+        LoadCredential = [ "api-key:${cfg.runtimeSecrets.${apiKeySecret}.path}" ];
         RemainAfterExit = true;
         TimeoutStartSec = 600;
         Restart = "on-failure";
@@ -301,7 +303,7 @@ in
       };
       environment = {
         BAZARR_URL = serviceCfg.url;
-        BAZARR_API_KEY_FILE = cfg.runtimeSecrets.${apiKeySecret}.path;
+        BAZARR_API_KEY_FILE = "%d/api-key";
         BAZARR_CONFIG_FILE = reconcileJson;
       };
       script = lib.getExe configure;

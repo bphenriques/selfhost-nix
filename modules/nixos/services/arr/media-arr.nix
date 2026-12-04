@@ -337,6 +337,12 @@ in
       startLimitBurst = 3;
       serviceConfig = {
         Type = "oneshot";
+        # A throwaway user that sees only its own key and token, not every secret on the host.
+        DynamicUser = true;
+        LoadCredential = [
+          "api-key:${cfg.runtimeSecrets.${apiKeySecret}.path}"
+        ]
+        ++ lib.optional notifyEnabled "ntfy-token:${serviceCfg.integrations.notify.tokenFile}";
         RemainAfterExit = true;
         TimeoutStartSec = 600;
         Restart = "on-failure";
@@ -352,11 +358,11 @@ in
       environment = {
         ARR_NAME = displayName;
         ARR_URL = serviceCfg.url;
-        ARR_API_KEY_FILE = cfg.runtimeSecrets.${apiKeySecret}.path;
+        ARR_API_KEY_FILE = "%d/api-key";
         ARR_CONFIG_FILE = configJson;
       }
       // lib.optionalAttrs notifyEnabled {
-        NTFY_TOKEN_FILE = serviceCfg.integrations.notify.tokenFile;
+        NTFY_TOKEN_FILE = "%d/ntfy-token";
       };
       script = lib.getExe configure;
     };

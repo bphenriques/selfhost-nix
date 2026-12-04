@@ -37,6 +37,8 @@ in
       wants = [ "network-online.target" ];
       serviceConfig = {
         Type = "oneshot";
+        DynamicUser = true;
+        LoadCredential = [ "token:${cfg.tokenFile}" ];
         RuntimeDirectory = "desec-ddns";
         RuntimeDirectoryMode = "0700";
         ProtectSystem = "strict";
@@ -51,7 +53,7 @@ in
       path = [ pkgs.curl ];
       script = ''
         conf="$RUNTIME_DIRECTORY/curl.conf"
-        printf 'header = "Authorization: Token %s"\n' "$(< ${cfg.tokenFile})" > "$conf"
+        printf 'header = "Authorization: Token %s"\n' "$(< "$CREDENTIALS_DIRECTORY/token")" > "$conf"
         for host in ${lib.escapeShellArgs cfg.domains}; do
           curl -4 -fsS --retry 3 --max-time 30 \
             -K "$conf" \
