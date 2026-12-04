@@ -105,7 +105,9 @@ in
       runtimeSecrets = {
         ${passwordSecret}.restartUnits = [ "cleanuparr-configure.service" ];
       }
-      // lib.mapAttrs' (name: _: lib.nameValuePair "${name}-api-key" { restartUnits = [ "cleanuparr-configure.service" ]; }) arrs;
+      // lib.mapAttrs' (
+        name: _: lib.nameValuePair "${name}-api-key" { restartUnits = [ "cleanuparr-configure.service" ]; }
+      ) arrs;
 
       tasks."cleanuparr-configure".systemdServices = [ "cleanuparr-configure" ];
     };
@@ -148,7 +150,9 @@ in
       ]
       ++ lib.concatMap arrUnits (lib.attrNames arrs)
       ++ lib.optional (notifyEnabled && cfg.notify.provisioningUnit != null) cfg.notify.provisioningUnit;
-      wants = lib.concatMap arrUnits (lib.attrNames arrs) ++ lib.optional (notifyEnabled && cfg.notify.provisioningUnit != null) cfg.notify.provisioningUnit;
+      wants =
+        lib.concatMap arrUnits (lib.attrNames arrs)
+        ++ lib.optional (notifyEnabled && cfg.notify.provisioningUnit != null) cfg.notify.provisioningUnit;
       requires = [ "cleanuparr.service" ];
       partOf = [ "cleanuparr.service" ];
       restartTriggers = [
