@@ -23,6 +23,7 @@ let
     jellyfin = { };
     miniflux = { };
     open-webui = { };
+    paperless = { };
     papra = { };
     prowlarr = { };
     radarr = { };
