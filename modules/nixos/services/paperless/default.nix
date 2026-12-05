@@ -29,6 +29,8 @@ let
     "paperless-consumer"
     "paperless-web"
   ];
+  # Upstream's key generator reads the same environment file and admin password before any of them starts.
+  secretUnits = [ "paperless-secret-key" ] ++ units;
 
   serviceAccounts = lib.filterAttrs (_: a: a.services.paperless.enable) cfg.serviceAccounts;
   defaultPasswordFile = name: "${cfg.runtimeSecretsDir}/paperless-password-${name}";
@@ -58,7 +60,7 @@ in
           callbackURLs = lib.mkDefault [
             "${serviceCfg.publicUrl}/accounts/oidc/${oidcCfg.provider.internalName}/login/callback/"
           ];
-          systemd.dependentServices = units;
+          systemd.dependentServices = secretUnits;
         };
         # Every API route needs a login; the sign-in page answers 200 without one.
         healthcheck.path = "/accounts/login/";
@@ -68,6 +70,7 @@ in
       runtimeSecrets = {
         # Upstream creates the superuser from it on first start; people sign in through the provider.
         paperless-admin-password.restartUnits = [
+          "paperless-secret-key.service"
           "paperless-scheduler.service"
         ]
         ++ lib.optional (serviceAccounts != { }) "paperless-configure.service";
@@ -107,7 +110,7 @@ in
           }'
         '';
         owner = paperlessCfg.user;
-        restartUnits = map (u: "${u}.service") units;
+        restartUnits = map (u: "${u}.service") secretUnits;
       };
     };
 
