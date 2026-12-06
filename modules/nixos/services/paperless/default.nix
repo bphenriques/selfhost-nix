@@ -59,6 +59,7 @@ in
           pkce = true;
           callbackURLs = lib.mkDefault [
             "${serviceCfg.publicUrl}/accounts/oidc/${oidcCfg.provider.internalName}/login/callback/"
+            "x-paperless://oidc-callback" # where an iOS app that signs in itself returns, as its error named
           ];
           systemd.dependentServices = secretUnits;
         };

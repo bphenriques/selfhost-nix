@@ -91,7 +91,8 @@ every start.
 ## Paperless
 
 With an OIDC provider it federates, turns off the password form and sends the sign-in page straight to the
-provider. Members of the admin group become superusers on each sign-in. Upstream creates a local
+provider. The client also accepts `x-paperless://oidc-callback`, where an iOS app that signs in through the
+provider itself returns. Members of the admin group become superusers on each sign-in. Upstream creates a local
 `homelab-admin` on first start, with a generated password (`homelab-secrets cat paperless-admin-password`),
 which the framework uses for the API. It is set only once, so a regenerated secret makes provisioning fail
 with a refusal until it is set again:
