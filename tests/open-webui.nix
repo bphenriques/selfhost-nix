@@ -39,5 +39,8 @@ pkgs.testers.runNixOSTest {
 
     # The app is serving, which means it parsed the environment it was handed.
     machine.wait_until_succeeds("curl -fsS http://127.0.0.1:8093/health", timeout=180)
+
+    # Images in a reply load only from the app itself, so a model cannot leak data through an image URL.
+    machine.succeed("curl -fsS -o /dev/null -D - http://127.0.0.1:8093/ | grep -qi \"^content-security-policy: img-src 'self' data: blob:\"")
   '';
 }

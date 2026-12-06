@@ -75,6 +75,9 @@ public relay is that option set to the whole range, spelled out.
 Never behind forward-auth: the gateway answers this app's XHR with a redirect it cannot follow and the UI
 reload-loops. With an OIDC provider it federates, otherwise it keeps its own accounts.
 
+Images load only from the app itself (`img-src 'self' data: blob:`). A reply's markdown image would otherwise make the
+browser fetch any URL the model wrote, data included, without a click.
+
 Unfree in nixpkgs, so it needs `nixpkgs.config.allowUnfree` or a predicate admitting `open-webui`. Every
 other bundled app is free software.
 

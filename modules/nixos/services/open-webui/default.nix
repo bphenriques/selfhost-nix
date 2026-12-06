@@ -68,6 +68,8 @@ in
         # Otherwise the environment only seeds a config DB that wins on every later boot.
         ENABLE_PERSISTENT_CONFIG = lib.mkDefault "False";
         ENABLE_VERSION_UPDATE_CHECK = lib.mkDefault "False"; # nix owns the version
+        # A reply's markdown image would load from any host, leaking whatever the model put in its URL.
+        CONTENT_SECURITY_POLICY = lib.mkDefault "img-src 'self' data: blob:";
 
         # Restated: defining `environment` discards nixpkgs' default, which would silently turn telemetry back on.
         SCARF_NO_ANALYTICS = lib.mkDefault "True";
