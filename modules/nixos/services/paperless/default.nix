@@ -13,7 +13,6 @@ let
   paperlessCfg = config.services.paperless;
   federated = serviceCfg.access.model == "oidc";
 
-  # Paths on a selfhost share are left to its automount guard, which starts before these units.
   shareMounts = map (m: cfg.storage.mounts.smb.shares.${m}.localMount) serviceCfg.storage.mounts;
   onShare = path: lib.any (mount: lib.hasPrefix "${mount}/" "${path}/") shareMounts;
   paths = with paperlessCfg; [
@@ -29,8 +28,8 @@ let
     "paperless-consumer"
     "paperless-web"
   ];
-  # Upstream's key generator reads the same environment file and admin password before any of them starts.
-  secretUnits = [ "paperless-secret-key" ] ++ units;
+  # Upstream's key generator reads the same environment file before any of them starts.
+  envUnits = [ "paperless-secret-key" ] ++ units;
 
   serviceAccounts = lib.filterAttrs (_: a: a.services.paperless.enable) cfg.serviceAccounts;
   defaultPasswordFile = name: "${cfg.runtimeSecretsDir}/paperless-password-${name}";
@@ -61,7 +60,7 @@ in
             "${serviceCfg.publicUrl}/accounts/oidc/${oidcCfg.provider.internalName}/login/callback/"
             "x-paperless://oidc-callback" # where an iOS app that signs in itself returns, as its error named
           ];
-          systemd.dependentServices = secretUnits;
+          systemd.dependentServices = envUnits;
         };
         # Every API route needs a login; the sign-in page answers 200 without one.
         healthcheck.path = "/accounts/login/";
@@ -71,7 +70,6 @@ in
       runtimeSecrets = {
         # Upstream creates the superuser from it on first start; people sign in through the provider.
         paperless-admin-password.restartUnits = [
-          "paperless-secret-key.service"
           "paperless-scheduler.service"
         ]
         ++ lib.optional (serviceAccounts != { }) "paperless-configure.service";
@@ -111,7 +109,7 @@ in
           }'
         '';
         owner = paperlessCfg.user;
-        restartUnits = map (u: "${u}.service") secretUnits;
+        restartUnits = map (u: "${u}.service") envUnits;
       };
     };
 
@@ -140,8 +138,13 @@ in
     systemd.services.paperless-scheduler.unitConfig.RequiresMountsFor = lib.mkIf (sharedPaths != [ ]) (
       lib.mkForce (lib.subtractLists sharedPaths paths)
     );
+    systemd.services.paperless-secret-key.unitConfig.RequiresMountsFor = lib.mkIf (onShare paperlessCfg.dataDir) (
+      lib.mkForce [ ]
+    );
     # tmpfiles at boot would trigger the automount before the network is up.
-    systemd.tmpfiles.settings."10-paperless" = lib.genAttrs sharedPaths (_: lib.mkForce { });
+    systemd.tmpfiles.settings."10-paperless" = lib.genAttrs (
+      sharedPaths ++ lib.optional (onShare paperlessCfg.dataDir) "${paperlessCfg.dataDir}/index"
+    ) (_: lib.mkForce { });
 
     systemd.services.paperless-configure = lib.mkIf (serviceAccounts != { }) {
       description = "Provision Paperless service accounts";

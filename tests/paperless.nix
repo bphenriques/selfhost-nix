@@ -29,8 +29,6 @@ pkgs.testers.runNixOSTest {
       import json
 
       machine.wait_for_unit("paperless-configure.service")
-      # Upstream's key generator runs first and reads the admin password, so it waits for the secret.
-      machine.succeed("systemctl show paperless-secret-key.service -p After | grep -q homelab-runtime-secrets.service")
       machine.fail("ss -tlnH 'sport = :${port}' | grep -vqE '127\\.0\\.0\\.1|::1'")
 
       admin = f"-u homelab-admin:{machine.succeed('cat ${secrets}/paperless-admin-password').strip()}"

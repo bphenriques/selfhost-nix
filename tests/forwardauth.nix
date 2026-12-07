@@ -43,7 +43,7 @@ pkgs.testers.runNixOSTest {
     machine.wait_for_unit("traefik.service")
     machine.wait_for_unit("hello-backend.service")
     machine.wait_for_open_port(443)
-    machine.wait_for_open_port(3000)   # tinyauth: until it listens, Traefik answers 500 without asking it
+    machine.wait_for_open_port(3000) # tinyauth: until it listens, Traefik answers 500 without asking it
 
     url = "--resolve hello.test.local:443:127.0.0.1 https://hello.test.local/"
 
