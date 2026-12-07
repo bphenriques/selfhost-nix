@@ -1,7 +1,7 @@
 # The nixpkgs release this branch tracks: main follows nixos-unstable, each release-YY.MM branch its stable channel.
 { config, lib, ... }:
 let
-  release = "27.05";
+  release = "26.11";
   cfg = config.selfhost;
 in
 {
