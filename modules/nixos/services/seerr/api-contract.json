@@ -1,0 +1,37 @@
+{
+  "_comment": "Requests configure.nu sends, checked at build against share/seerr-api.yml in the packaged Seerr (api-contract-check). Seerr validates requests against that document, so it is the contract; undocumented fields pass through and are listed below. Keep in sync when editing configure.nu.",
+  "sends": {
+    "get /status": [],
+    "get /settings/public": [],
+    "post /auth/jellyfin": ["username", "password", "hostname", "port", "urlBase", "useSsl", "email", "serverType"],
+    "post /settings/initialize": [],
+    "post /settings/main": ["applicationUrl"],
+    "post /settings/notifications/ntfy": ["enabled", "embedPoster", "types", "options"],
+    "get /settings/radarr": [],
+    "post /settings/radarr": [
+      "name", "hostname", "port", "apiKey", "useSsl", "baseUrl", "activeProfileId", "activeProfileName",
+      "activeDirectory", "is4k", "isDefault", "externalUrl", "minimumAvailability"
+    ],
+    "put /settings/radarr/{radarrId}": [
+      "name", "hostname", "port", "apiKey", "useSsl", "baseUrl", "activeProfileId", "activeProfileName",
+      "activeDirectory", "is4k", "isDefault", "externalUrl", "minimumAvailability"
+    ],
+    "get /settings/sonarr": [],
+    "post /settings/sonarr": [
+      "name", "hostname", "port", "apiKey", "useSsl", "baseUrl", "activeProfileId", "activeProfileName",
+      "activeDirectory", "is4k", "isDefault", "externalUrl", "enableSeasonFolders"
+    ],
+    "put /settings/sonarr/{sonarrId}": [
+      "name", "hostname", "port", "apiKey", "useSsl", "baseUrl", "activeProfileId", "activeProfileName",
+      "activeDirectory", "is4k", "isDefault", "externalUrl", "enableSeasonFolders"
+    ],
+    "get /settings/jellyfin/users": [],
+    "post /user/import-from-jellyfin": ["jellyfinUserIds"],
+    "get /user": [],
+    "post /user/{userId}/settings/permissions": ["permissions"]
+  },
+  "undocumented": {
+    "post /auth/jellyfin": ["port", "urlBase", "useSsl"],
+    "post /settings/notifications/ntfy": ["embedPoster"]
+  }
+}

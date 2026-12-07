@@ -52,6 +52,49 @@ added to it by hand, once.
 
 `ssh.enable` is off because it opens a TCP port. Git over HTTPS works without it, using an access token.
 
+## Kavita
+
+With an OIDC provider it federates, and everyone signs in through it: Kavita can register only its first
+account, which the framework keeps as `admin` (`homelab-secrets cat kavita-admin-password`) for its own API
+calls. Without a provider, that is the only login. Every OIDC account gets `defaultRoles`, admin group
+members Admin instead, reconciled on each run. A user's `services.kavita` narrows what their account sees:
+
+```nix
+selfhost.users.alice.services.kavita = {
+  ageRating = "Teen";      # the highest rating shown, NotApplicable by default
+  includeUnrated = false;  # hide series with no rating
+  libraries = [ "Books" ]; # every declared library by default
+};
+```
+
+These apply from the run after the account's first sign-in. With no libraries declared, accounts keep the
+libraries set in Kavita.
+
+A library's name is its identity. Its type, folders and file types are reconciled, and everything else,
+including the metadata provider (Kavita's first choice for the type at creation), keeps what Kavita holds.
+Folders are mounted read-only for Kavita.
+
+## Seerr
+
+Signs in through the local Jellyfin, since Seerr has no OIDC: the first run completes the setup wizard as
+Jellyfin's admin, and people sign in with their Jellyfin password. So a user with `services.seerr.enable`
+needs a Jellyfin account with a `passwordFile`, and is imported from Jellyfin on the next run. Their three
+permissions are reconciled, 4K requests are off since no arr is linked as 4K, and any other permission
+granted in Seerr is kept.
+
+`radarr` and `sonarr` link the local apps by default, while `rootFolder` and `qualityProfile` are yours to name,
+since they are taste. A remote arr is reached over plain HTTP, so one behind TLS cannot be linked. With a
+notify topic, approved, available and failed requests go to ntfy. The backup takes the requests database and
+`settings.json`.
+
+## Keeping up with Kavita and Seerr
+
+Both publish an OpenAPI document with the package: Kavita's `openapi.json` in its source, Seerr's
+`share/seerr-api.yml`. `api-contract.json` beside each module lists every request its `configure.nu`
+sends, and a check in the host's own build (`system.checks`) holds it against the document of the version
+nixpkgs ships: every route exists, every field sent is documented or listed as undocumented, and every
+required one is sent. A bump that breaks the reconciler fails the build, before it reaches a host.
+
 ## RomM
 
 Upstream serves the frontend, the downloads and the emulator's cross-origin headers from its own nginx

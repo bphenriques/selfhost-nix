@@ -30,6 +30,7 @@ let
     radarr = { };
     radicale = { };
     romm = { };
+    seerr = { };
     sonarr = { };
     transmission = { };
     wireguard = {
@@ -41,20 +42,25 @@ let
   };
 
   # Host config an app asserts but leaves to the host.
-  hostConfig.wireguard.networking.nftables.enable = true;
+  hostConfig = {
+    wireguard.networking.nftables.enable = true;
+    seerr.selfhost.apps.jellyfin.enable = true;
+  };
 
   mkAppCheck =
     name: extra:
     let
-      cfg = evalConfig (
-        {
-          selfhost.apps.${name} = {
-            enable = true;
+      cfg = evalConfig {
+        imports = [
+          {
+            selfhost.apps.${name} = {
+              enable = true;
+            }
+            // extra;
           }
-          // extra;
-        }
-        // hostConfig.${name} or { }
-      );
+          (hostConfig.${name} or { })
+        ];
+      };
       failed = lib.filter (a: !a.assertion) cfg.assertions;
       # Not every app registers under its own name (none currently differ, but don't assume).
       entry = cfg.selfhost.services.${name} or null;

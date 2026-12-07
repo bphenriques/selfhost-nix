@@ -6,6 +6,7 @@
   ...
 }:
 let
+  selfhostLib = import ../../lib.nix { inherit lib; };
   cfg = config.selfhost;
   app = cfg.apps.bazarr;
   serviceCfg = cfg.services.bazarr;
@@ -45,42 +46,7 @@ let
     }
   );
 
-  # A first-party *arr on this host already holds these, so read them back; only a remote one spells them out.
-  arrLinkModule = name: displayName: fallbackPort: {
-    options =
-      let
-        local = cfg.apps.${name}.enable;
-      in
-      {
-        host = lib.mkOption {
-          type = lib.types.str;
-          default = if local then cfg.services.${name}.host else "127.0.0.1";
-          defaultText = lib.literalMD "the local ${displayName}'s host when `apps.${name}.enable`";
-          description = "${displayName} host reachable from Bazarr.";
-        };
-        port = lib.mkOption {
-          type = lib.types.port;
-          default = if local then cfg.services.${name}.port else fallbackPort;
-          defaultText = lib.literalMD "the local ${displayName}'s port when `apps.${name}.enable`";
-          description = "${displayName} port.";
-        };
-        baseUrl = lib.mkOption {
-          type = lib.types.str;
-          default = "/";
-          description = "${displayName} URL base.";
-        };
-        apiKeyFile = lib.mkOption {
-          type = lib.types.str;
-          default =
-            if local then
-              cfg.apps.${name}.apiKeyFile
-            else
-              throw "selfhost.apps.bazarr.${name}.apiKeyFile must be set: apps.${name} does not run here, so its key is not ours to know.";
-          defaultText = lib.literalMD "the local ${displayName}'s generated API key when `apps.${name}.enable`";
-          description = "Path to ${displayName}'s API key.";
-        };
-      };
-  };
+  arrLinkModule = selfhostLib.arrLink cfg "Bazarr";
 in
 {
   options.selfhost.apps.bazarr = {

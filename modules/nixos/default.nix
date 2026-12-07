@@ -45,6 +45,7 @@
     ./services/paperless
     ./services/radicale
     ./services/romm
+    ./services/seerr
     ./services/transmission
     ./services/wireguard
   ];

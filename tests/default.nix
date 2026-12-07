@@ -138,6 +138,7 @@ in
   vm-paperless = runTest ./paperless.nix;
   vm-jellyfin = runTest ./jellyfin.nix;
   vm-kavita = runTest ./kavita.nix;
+  vm-seerr = runTest ./seerr.nix;
   vm-shares = runTest ./shares-vm.nix;
 
   # Eval-only: pure framework derivations/assignments against the live framework (no VM boot).
