@@ -39,7 +39,10 @@ pkgs.testers.runNixOSTest {
       # Jellyfin refuses to start with under 2 GiB free in its data directory.
       virtualisation.diskSize = 8192;
 
-      environment.systemPackages = [ check-contract ];
+      environment.systemPackages = [
+        check-contract
+        pkgs.jq
+      ];
 
       selfhost = {
         apps.jellyfin = {
@@ -65,6 +68,7 @@ pkgs.testers.runNixOSTest {
 
       systemd.tmpfiles.rules = [
         "d /srv/movies 0755 ${config.services.jellyfin.user} ${config.services.jellyfin.group} -"
+        "d /srv/films 0755 ${config.services.jellyfin.user} ${config.services.jellyfin.group} -"
       ];
     };
 
@@ -130,5 +134,16 @@ pkgs.testers.runNixOSTest {
 
     # Reconcile stays create-and-update only.
     assert len(api("/Library/VirtualFolders")) == 1
+
+    # Moving a library's folder in config moves it in Jellyfin: the old one is no longer scanned.
+    machine.succeed(
+        "mkdir -p /run/systemd/system/jellyfin-configure.service.d"
+        " && jq '.libraries[0].locations = [\"/srv/films\"]' \"$(systemctl show jellyfin-configure -p Environment --value | tr ' ' '\\n' | sed -n 's/^JELLYFIN_CONFIG_FILE=//p')\" > /run/jellyfin-moved.json"
+        " && printf '[Service]\\nEnvironment=JELLYFIN_CONFIG_FILE=/run/jellyfin-moved.json\\n' > /run/systemd/system/jellyfin-configure.service.d/moved.conf"
+        " && systemctl daemon-reload && systemctl restart jellyfin-configure.service"
+    )
+    moved = {lib["Name"]: lib for lib in api("/Library/VirtualFolders")}["Movies"]
+    assert moved["Locations"] == ["/srv/films"], moved
+    assert [p["Path"] for p in moved["LibraryOptions"]["PathInfos"]] == ["/srv/films"], moved
   '';
 }

@@ -130,7 +130,6 @@ def ensure_encoding [headers: list<any>] {
 def ensure_libraries [headers: list<any>] {
   let existing = get_config $headers "/Library/VirtualFolders"
   for lib in $config.libraries {
-    let desired_options = $lib.options | merge {PathInfos: ($lib.locations | each {|p| {Path: $p}})}
     let found = $existing | where Name == $lib.name | get 0?
     if $found == null {
       let paths = $lib.locations | each {|p| $"&paths=($p | url encode)" } | str join ""
@@ -144,12 +143,25 @@ def ensure_libraries [headers: list<any>] {
     }
 
     let lo = $found.LibraryOptions
-    let desired = $lo | merge $desired_options
+    let desired = $lo | merge $lib.options
     if $lo == $desired {
-      print $"  ($lib.name): up to date"
+      print $"  ($lib.name): options up to date"
     } else {
       post_config $headers "/Library/VirtualFolders/LibraryOptions" {Id: $found.ItemId, LibraryOptions: $desired}
-      print $"  ($lib.name): updated"
+      print $"  ($lib.name): options updated"
+    }
+
+    # Folders go through the path endpoints: the options update only ever adds them, never removes one.
+    for path in ($lib.locations | where {|p| $p not-in $found.Locations }) {
+      post_config $headers "/Library/VirtualFolders/Paths?refreshLibrary=false" {Name: $lib.name, Path: $path}
+      print $"  ($lib.name): added ($path)"
+    }
+    for path in ($found.Locations | where {|p| $p not-in $lib.locations }) {
+      let r = http delete $"($base_url)/Library/VirtualFolders/Paths?name=($lib.name | url encode)&path=($path | url encode)&refreshLibrary=false" --headers $headers --full --allow-errors
+      if $r.status != 204 {
+        error make {msg: $"Failed to remove ($path) from ($lib.name): ($r.status) - ($r.body)"}
+      }
+      print $"  ($lib.name): removed ($path)"
     }
   }
 }
