@@ -71,8 +71,8 @@ in
         # Upstream creates the superuser from it on first start; people sign in through the provider.
         paperless-admin-password.restartUnits = [
           "paperless-scheduler.service"
-        ]
-        ++ lib.optional (serviceAccounts != { }) "paperless-configure.service";
+          "paperless-configure.service"
+        ];
       }
       // lib.mapAttrs' (
         name: _:
@@ -146,7 +146,8 @@ in
       sharedPaths ++ lib.optional (onShare paperlessCfg.dataDir) "${paperlessCfg.dataDir}/index"
     ) (_: lib.mkForce { });
 
-    systemd.services.paperless-configure = lib.mkIf (serviceAccounts != { }) {
+    # Runs with no accounts too, so the last one removed is retired.
+    systemd.services.paperless-configure = {
       description = "Provision Paperless service accounts";
       wantedBy = [ "paperless-web.service" ];
       after = [ "paperless-web.service" ];

@@ -137,7 +137,7 @@ services.samba.settings = lib.mapAttrs (_: _: {
 }) cfg.shares;
 ```
 
-`shadow:format` must match a *whole* snapshot name; a pattern matching part of one surfaces nothing at all.
+`shadow:format` must match a *whole* snapshot name: a pattern matching part of one surfaces nothing at all.
 
 ## Overriding generated samba settings
 

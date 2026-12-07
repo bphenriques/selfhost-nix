@@ -102,6 +102,7 @@ sets that password only when it creates the user, so after regenerating the secr
 
 A service account with `services.paperless.enable` gets a read-only login
 (`homelab-secrets cat paperless-password-<account>`). It sees documents shared with it, and any without an owner.
+Dropping the account turns the login off.
 
 Paths on a selfhost share wait for its automount and are not created at boot, so make them once.
 
@@ -111,7 +112,7 @@ The way in. Peers are runtime state in `/var/lib/wireguard/peers.json`, owned by
 applies every change to the live interface. Adding or removing someone needs no deploy.
 
 A device's tier is its address. `fullAccessSubnet` carves a block out of `clientSubnet` whose devices
-reach the LAN; every other address reaches this host on `restrictedPeers` (TCP 80 and 443 by default,
+reach the LAN. Every other address reaches this host on `restrictedPeers` (TCP 80 and 443 by default,
 no UDP) and nothing else. The firewall matches those prefixes, so an address is bounded by where it
 sits rather than by any list being correct, and a peer nobody registered is still restricted.
 
@@ -122,7 +123,7 @@ alice-phone is live at 10.100.0.16.
 ```
 
 `--full-access` allocates from the full-access block instead, and errors rather than spilling out of it.
-`--conf` prints the config instead of a QR, for someone you cannot hand a screen to; what you send is
+`--conf` prints the config instead of a QR, for someone you cannot hand a screen to. What you send is
 then a live credential, which the restricted tier is what bounds. Nothing is stored beyond the peer
 file, so losing the output means adding again, the same answer as a lost phone.
 
@@ -135,7 +136,7 @@ the admin already has root on this host. Generate the key on the device and add 
 `wg genpsk` preshared key, to the peer file by hand if you want that property back.
 
 `wg-manage status` is the inventory: address, tier, last handshake, and anything live the file does not
-list; the peer file also records when each was added. `remove <name>` cuts a peer and forgets it.
+list. The peer file also records when each was added. `remove <name>` cuts a peer and forgets it.
 `apply` re-syncs the file onto the interface in both directions, and `wireguard-apply-peers` runs it
 whenever the interface appears, so a reboot restores everyone. Anything the three commands do not cover,
 edit the file and run `apply`.

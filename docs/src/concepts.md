@@ -51,7 +51,7 @@ integrations. Opting into notify gets it a failure alert, which fires once syste
 than on an attempt it is about to retry.
 
 Topics are yours to name: nothing here registers or defaults one, and a topic in `notify.topics` that no
-publisher writes to is an error. `notify.defaultTopic` is the fallback every task takes; a service names
+publisher writes to is an error. `notify.defaultTopic` is the fallback every task takes, and a service names
 its own, since most have nothing to send. `failureTopic` splits a task's alerts from its routine
 summaries, the topic being all a subscriber can mute.
 

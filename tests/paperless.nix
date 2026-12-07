@@ -65,5 +65,14 @@ pkgs.testers.runNixOSTest {
           for path in [f"/documents/{private}/", f"/documents/{private}/download/", f"/documents/{private}/notes/"]:
               assert status(agent, path) in ("403", "404"), path
           assert get(agent, "/search/?query=payslip")["documents"] == []
+
+      with subtest("a login no longer declared is turned off, the declared one kept"):
+          machine.succeed(
+              f"curl -sS --fail-with-body {admin} -H 'Content-Type: application/json' -X POST '${api}/users/' "
+              f"-d '{{\"username\":\"retired\",\"last_name\":\"selfhost service account\",\"password\":\"retired-account-password\",\"is_active\":true}}'"
+          )
+          machine.succeed("systemctl restart paperless-configure.service")
+          assert get(admin, "/users/?username__iexact=retired")["results"][0]["is_active"] is False
+          assert get(admin, "/users/?username__iexact=agent")["results"][0]["is_active"] is True
     '';
 }
