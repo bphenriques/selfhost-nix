@@ -1,6 +1,5 @@
 #!/usr/bin/env nu
-# Provisions each service account as a read-only Paperless login through the REST API, and retires the ones no
-# longer declared. Sharing stays in Paperless.
+# Keeps each declared service account a read-only Paperless login and switches off the ones no longer declared.
 const READ_ONLY = [view_document view_tag view_correspondent view_documenttype view_customfield view_note view_storagepath]
 const MARK = "selfhost service account"   # in last_name: the logins this script made, so it can retire them
 
