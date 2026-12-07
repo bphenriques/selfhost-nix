@@ -14,6 +14,21 @@ let
   targetExtras = name: "${targetSrc name}/extras";
   scopeTag = name: "target:${name}";
 
+  # NAS, sync and OS metadata, always excluded; snapshot views would otherwise be walked once per snapshot.
+  metadataGlobs = [
+    "!@eaDir"
+    "!.stfolder"
+    "!.stversions"
+    "!.Trash*"
+    "!@Recycle"
+    "!$RECYCLE.BIN"
+    "!.DS_Store"
+    "!Thumbs.db"
+    "!#snapshot"
+    "!#recycle"
+    "!.zfs"
+  ];
+
   notifyCfg = config.selfhost.notify;
   backupTaskCfg = config.selfhost.tasks.backup;
 
@@ -56,7 +71,7 @@ let
           exclude-if-present = [ ".nobackup" ];
           git-ignore = true;
           no-require-git = true;
-          inherit (t) globs;
+          globs = metadataGlobs ++ t.globs;
           tags = [ (scopeTag name) ];
           snapshots = [ { sources = [ (targetSrc name) ]; } ];
         };
@@ -251,21 +266,9 @@ in
 
             globs = lib.mkOption {
               type = lib.types.listOf lib.types.str;
-              default = [
-                "!@eaDir"
-                "!.stfolder"
-                "!.stversions"
-                "!.Trash*"
-                "!@Recycle"
-                "!$RECYCLE.BIN"
-                "!.DS_Store"
-                "!Thumbs.db"
-                # Snapshot views hold full copies, so binding a share root without these walks it once per snapshot.
-                "!#snapshot"
-                "!#recycle"
-                "!.zfs"
-              ];
-              description = "rustic include/exclude globs (`!` excludes), matched inside the staging tree. Defaults exclude NAS, sync and OS metadata.";
+              default = [ ];
+              example = [ "!**/media/downloads" ];
+              description = "Extra rustic globs (`!` excludes) on top of the NAS, sync and OS metadata ones; anchor a path with `**/`.";
             };
 
             bindings = lib.mkOption {
