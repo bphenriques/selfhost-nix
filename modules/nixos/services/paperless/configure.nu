@@ -64,7 +64,7 @@ def main [] {
     save_user ($current | where username == $name | get 0?) (desired $name)
     print $"($name): read-only"
   }
-  for user in ($current | where last_name == $MARK and is_active and username not-in $accounts) {
+  for user in ($current | where {|u| $u.last_name == $MARK and $u.is_active and $u.username not-in $accounts }) {
     retire $user
     print $"($user.username): deactivated, no longer declared"
   }
