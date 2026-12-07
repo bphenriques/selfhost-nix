@@ -106,6 +106,9 @@ Dropping the account turns the login off.
 
 Paths on a selfhost share wait for its automount and are not created at boot, so make them once.
 
+With `services.paperless.exporter.enable`, the backup takes a fresh export, which stops Paperless for its duration;
+set `exporter.onCalendar = null` to drop upstream's own nightly export.
+
 ## WireGuard
 
 The way in. Peers are runtime state in `/var/lib/wireguard/peers.json`, owned by `wg-manage`, which

@@ -1,4 +1,4 @@
-# The branches the VM test leaves out: federation, whose env file the key generator reads, and paths on a share.
+# The branches the VM test leaves out: federation, paths on a share, Tika and the exporter backup.
 { pkgs, evalConfig }:
 let
   inherit (pkgs) lib;
@@ -21,10 +21,15 @@ let
       apps.paperless.enable = true;
       services.paperless.storage.mounts = [ "documents" ];
     };
-    services.paperless.mediaDir = "${cfg.selfhost.storage.mounts.smb.shares.documents.localMount}/paperless";
+    services.paperless = {
+      mediaDir = "${cfg.selfhost.storage.mounts.smb.shares.documents.localMount}/paperless";
+      configureTika = true;
+      exporter.enable = true;
+    };
   };
 
   units = cfg.systemd.services;
+  withoutTika = evalConfig { selfhost.apps.paperless.enable = true; };
   media = cfg.services.paperless.mediaDir;
   check = msg: cond: lib.assertMsg cond "paperless: ${msg}";
 in
@@ -38,4 +43,12 @@ assert check "a path on a share is left to its automount" (
 assert check "a path on a share is not created at boot" (
   cfg.systemd.tmpfiles.settings."10-paperless".${media} or { } == { }
 );
+assert check "Tika and Gotenberg are registered for port collisions" (
+  lib.all (n: lib.elem n (map (p: p.name) cfg.selfhost.internal.listeningPorts)) [
+    "paperless/tika"
+    "paperless/gotenberg"
+  ]
+);
+assert check "the exporter backs up the database" (cfg.selfhost.services.paperless.backup.package != null);
+assert check "no Tika unit unless Tika is on" (!(withoutTika.systemd.units ? "tika.service"));
 pkgs.runCommand "selfhost-paperless-eval" { } "touch $out"

@@ -65,7 +65,35 @@ in
         # Every API route needs a login; the sign-in page answers 200 without one.
         healthcheck.path = "/accounts/login/";
         storage.users = [ paperlessCfg.user ];
+        backup.package = lib.mkIf paperlessCfg.exporter.enable (
+          lib.mkDefault (
+            pkgs.writeShellApplication {
+              name = "backup-paperless";
+              runtimeInputs = [
+                config.systemd.package
+                pkgs.coreutils
+              ];
+              text = ''
+                systemctl start --wait paperless-exporter.service   # Type=simple upstream: a plain start returns at once
+                cp -a ${paperlessCfg.exporter.directory}/. "$OUTPUT_DIR/"
+              '';
+            }
+          )
+        );
       };
+
+      internal.listeningPorts = lib.optionals paperlessCfg.configureTika [
+        {
+          name = "paperless/tika";
+          host = config.services.tika.listenAddress;
+          inherit (config.services.tika) port;
+        }
+        {
+          name = "paperless/gotenberg";
+          host = config.services.gotenberg.bindIP;
+          inherit (config.services.gotenberg) port;
+        }
+      ];
 
       runtimeSecrets = {
         # Upstream creates the superuser from it on first start; people sign in through the provider.
@@ -132,6 +160,10 @@ in
         PAPERLESS_REDIRECT_LOGIN_TO_SSO = lib.mkDefault true;
         PAPERLESS_SOCIAL_ACCOUNT_SYNC_SUPERUSER_GROUP = cfg.groups.admin;
       };
+    };
+
+    systemd.services.tika = lib.mkIf paperlessCfg.configureTika {
+      serviceConfig.SuccessExitStatus = "143"; # a JVM's exit on SIGTERM
     };
 
     # Upstream requires the mount of every writable path, which on a share would bypass the automount guard.
