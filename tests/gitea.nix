@@ -1,4 +1,4 @@
-# Gitea with a real Pocket-ID and no ingress must still start; also admin reconcile, SSH off and source preservation.
+# Gitea with a real Pocket-ID and no ingress must still start; also accounts, bots, keys and SSH off.
 { pkgs, common, ... }:
 pkgs.testers.runNixOSTest {
   name = "selfhost-gitea";
@@ -8,7 +8,7 @@ pkgs.testers.runNixOSTest {
     {
       imports = [ common ];
 
-      environment.systemPackages = [ pkgs.sqlite ]; # for the OIDC-linked DB simulation below
+      environment.systemPackages = [ pkgs.sqlite ]; # reads the OIDC source's stored config
 
       selfhost = {
 
@@ -25,17 +25,14 @@ pkgs.testers.runNixOSTest {
         auth.oidc.pocket-id.enable = true;
         apps.gitea.enable = true;
 
-        # Promoted through the per-app override: `admin` is gitea's bootstrap superuser, and there is one fleet admin.
+        # Site-admin comes from the admin group at sign-in, never from the reconcile.
         users.alice = {
           email = "alice@test.local";
           firstName = "Alice";
           lastName = "User";
           groups = [ config.selfhost.groups.users ];
           auth.oidc.enable = false;
-          services.gitea = {
-            enable = true;
-            admin = true; # override: gitea site-admin without being a fleet admin
-          };
+          services.gitea.enable = true;
         };
 
         # A service account: Gitea account and SSH key, no Unix identity; the key's comment checks comment-less matching.
@@ -69,8 +66,19 @@ pkgs.testers.runNixOSTest {
       machine.wait_for_unit("gitea-configure.service")
       machine.succeed("journalctl -u gitea.service | grep 'OIDC provider unreachable'")
 
-      # alice reconciled to site-admin from the fleet isAdmin: proves the admin-API PATCH works here.
-      machine.succeed("runuser -u gitea -- ${gitea} admin user list --admin | grep -qw alice")
+      machine.succeed("runuser -u gitea -- ${gitea} admin user list | grep -qw alice")
+      machine.fail("runuser -u gitea -- ${gitea} admin user list --admin | grep -qw alice")
+      # With the provider reachable (here directly, standing in for the ingress), the OIDC source is written with
+      # the admin group, which sets or clears site-admin at each sign-in.
+      machine.succeed(
+          "mkdir -p /run/systemd/system/gitea.service.d"
+          " && printf '[Service]\\nEnvironment=OIDC_DISCOVERY_URL=http://127.0.0.1:8094/.well-known/openid-configuration\\n' > /run/systemd/system/gitea.service.d/discovery.conf"
+          " && systemctl daemon-reload && systemctl restart gitea.service"
+      )
+      machine.wait_for_unit("gitea.service")
+      source = machine.succeed("sqlite3 /var/lib/gitea/data/gitea.db \"SELECT cfg FROM login_source WHERE type = 6\"")
+      assert '"AdminGroup":"${nodes.machine.selfhost.groups.admin}"' in source, source
+      assert '"GroupClaimName":"groups"' in source, source
 
       # The service account came from selfhost.serviceAccounts and is a bot.
       machine.succeed("runuser -u gitea -- ${gitea} admin user list | grep -w ci | grep -qw Bot")
@@ -87,16 +95,6 @@ pkgs.testers.runNixOSTest {
       # the built-in SSH server is off by default: nothing listening on 2222.
       machine.fail("ss -tlnH 'sport = :2222' | grep ':2222'")
 
-      # An OIDC-linked account keeps its source through an admin change: source_id is echoed, never reset to 0.
-      machine.succeed("runuser -u gitea -- ${gitea} admin auth add-smtp --name ext --host localhost --port 587 --skip-verify")
-      src = machine.succeed("runuser -u gitea -- ${gitea} admin auth list --vertical-bars | grep -w ext | cut -d'|' -f1 | tr -d ' '").strip()
-      db = "/var/lib/gitea/data/gitea.db"
-      machine.succeed("sqlite3 " + db + " \"UPDATE user SET login_source=" + src + ", login_type=3, login_name='alice-ext', is_admin=0 WHERE name='alice'\"")
-      machine.systemctl("restart gitea-configure.service")
-      machine.wait_for_unit("gitea-configure.service")
-      row = machine.succeed("sqlite3 " + db + " \"SELECT is_admin || '|' || login_source || '|' || login_type FROM user WHERE name='alice'\"").strip()
-      assert row == "1|" + src + "|3", f"alice should be re-promoted with her source preserved, got: {row} (src={src})"
-
       # A steady-state reconcile finds no delta and mints no token, which also proves key idempotency.
       before = machine.succeed("journalctl -u gitea-configure.service | grep -c 'Ephemeral admin token left in place' || true").strip()
       machine.systemctl("restart gitea-configure.service")
@@ -112,7 +110,7 @@ pkgs.testers.runNixOSTest {
       # A service account that predates bots is an individual: the reconcile converts it, keeping its key.
       machine.succeed("runuser -u gitea -- ${gitea} admin user change-type --username ci --user-type User")
       machine.succeed("runuser -u gitea -- ${gitea} admin user list | grep -w ci | grep -qw User")
-      machine.succeed("systemctl reset-failed gitea-configure.service")  # this is the test's fourth start: past the unit's burst
+      machine.succeed("systemctl reset-failed gitea-configure.service")  # the test's fourth start: past the unit's burst
       machine.systemctl("restart gitea-configure.service")
       machine.wait_for_unit("gitea-configure.service")
       machine.succeed("journalctl -u gitea-configure.service | grep \"Converted 'ci' to a bot\"")

@@ -27,6 +27,11 @@ def main [] {
     $env.OIDC_DISCOVERY_URL
     --scopes
     "openid,email,profile,groups"
+    # Site-admin follows the admin group, set or cleared on every sign-in.
+    --group-claim-name
+    groups
+    --admin-group
+    $env.OIDC_ADMIN_GROUP
   ]
   let existing_id = find_auth_source_id $source_name
   if $existing_id != null {

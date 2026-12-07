@@ -25,17 +25,24 @@ pkgs.testers.runNixOSTest {
       };
     };
 
-  testScript = ''
-    machine.wait_for_unit("pocket-id.service")
-    machine.wait_for_unit("miniflux.service")
-    machine.wait_for_unit("miniflux-configure.service")
+  testScript =
+    { nodes, ... }:
+    ''
+      machine.wait_for_unit("pocket-id.service")
+      machine.wait_for_unit("miniflux.service")
+      machine.wait_for_unit("miniflux-configure.service")
 
-    # configure.nu PUT the admin's freeform preference via the API; the reconcile only touches an existing
-    # user (the bootstrap admin), so the change reflects back through /v1/users.
-    pw = machine.succeed("cat /var/lib/homelab-secrets/miniflux-admin-password").strip()
-    machine.wait_until_succeeds(
-        f"curl -sf -u admin:{pw} http://127.0.0.1:8081/v1/users | grep dark_serif >/dev/null",
-        timeout=60,
-    )
-  '';
+      # configure.nu PUT the admin's freeform preference via the API; the reconcile only touches an existing
+      # user (the bootstrap admin), so the change reflects back through /v1/users.
+      pw = machine.succeed("cat /var/lib/homelab-secrets/miniflux-admin-password").strip()
+      machine.wait_until_succeeds(
+          f"curl -sf -u admin:{pw} http://127.0.0.1:8081/v1/users | grep dark_serif >/dev/null",
+          timeout=60,
+      )
+
+      # Admin is mapped from the provider's admin group at sign-in, which needs the groups scope.
+      env = machine.succeed("systemctl show miniflux.service -p Environment")
+      for setting in ["OAUTH2_ADDITIONAL_SCOPES=groups", "OAUTH2_GROUP_CLAIM=groups", "OAUTH2_ADMIN_GROUP=${nodes.machine.selfhost.groups.admin}"]:
+          assert setting in env, env
+    '';
 }

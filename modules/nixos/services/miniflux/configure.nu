@@ -1,5 +1,5 @@
 #!/usr/bin/env nu
-# Reconciles existing Miniflux users' settings (is_admin from the fleet); accounts appear on OIDC login.
+# Reconciles existing Miniflux users' settings; accounts appear on OIDC login, with admin from the admin group.
 let base_url = $env.MINIFLUX_URL
 let admin_username = $env.MINIFLUX_ADMIN_USERNAME
 let admin_password = open $env.MINIFLUX_ADMIN_PASSWORD_FILE | str trim

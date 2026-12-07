@@ -41,7 +41,7 @@ them.
 
 Accounts and the OIDC auth source go in through the `gitea admin` CLI, which stays stable across versions
 in a way the API does not. Service-account SSH keys are the exception and use the admin API, since the CLI
-cannot add them.
+cannot add them. Site-admin follows the admin group: the OIDC source sets or clears it at every sign-in.
 
 Keys are declared, never generated: `sshKeys` takes public keys, so the private half is made wherever it
 will be used and stays there. Registration is add-only, so a key dropped from the configuration, or added

@@ -12,7 +12,7 @@
             theme = "dark_serif";
             display_mode = "fullscreen";
           };
-          description = "Per-user Miniflux preferences, applied verbatim via the user-update API (is_admin is framework-managed and ignored here).";
+          description = "Per-user Miniflux preferences, applied verbatim via the user-update API; admin comes from the admin group at sign-in.";
         };
       }
     );

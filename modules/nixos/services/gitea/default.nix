@@ -22,7 +22,6 @@ let
           firstName
           lastName
           ;
-        isAdmin = u.services.gitea.admin;
         bot = false;
         sshKeys = [ ];
       }) enabledUsers)
@@ -31,7 +30,6 @@ let
         email = "${name}@service.localhost";
         firstName = name;
         lastName = "Service";
-        isAdmin = false;
         bot = true;
         sshKeys = map (k: { inherit (k) key readOnly; }) a.services.gitea.sshKeys;
       }) serviceAccounts)
@@ -188,6 +186,7 @@ in
         OIDC_DISCOVERY_URL = oidcCfg.provider.discoveryUrl;
         OIDC_CLIENT_ID_FILE = serviceCfg.access.oidc.id.file;
         OIDC_CLIENT_SECRET_FILE = serviceCfg.access.oidc.secret.file;
+        OIDC_ADMIN_GROUP = config.selfhost.groups.admin;
       };
       preStart = lib.mkAfter ''
         ${lib.getExe gitea-oidc-source} || echo "gitea-oidc-source: OIDC provider unreachable; starting without the source (will retry next start)"
@@ -195,7 +194,7 @@ in
     };
 
     systemd.services.gitea-configure = {
-      description = "Gitea setup (admin, users, service-account keys, admin reconcile)";
+      description = "Gitea setup (admin, users, service-account keys)";
       wantedBy = [ "gitea.service" ];
       after = [ "gitea.service" ];
       requires = [ "gitea.service" ];

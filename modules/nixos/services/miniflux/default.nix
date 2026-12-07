@@ -10,16 +10,13 @@ let
   serviceCfg = config.selfhost.services.miniflux;
   oidcCfg = config.selfhost.auth.oidc;
 
-  # OIDC users get a Miniflux account on first login; their settings (admin + freeform prefs) are reconciled.
+  # OIDC users get a Miniflux account on first login; their freeform settings are reconciled.
   enabledUsers = lib.filterAttrs (_: u: u.auth.oidc.enable) config.selfhost.users;
   usersFile = pkgs.writeText "miniflux-users.json" (
     builtins.toJSON (
       lib.mapAttrsToList (_: u: {
         inherit (u) username;
-        # is_admin is framework-controlled, so it wins over any value placed in the freeform settings.
-        settings = u.services.miniflux.settings // {
-          is_admin = u.isAdmin;
-        };
+        settings = u.services.miniflux.settings;
       }) enabledUsers
     )
   );
@@ -80,6 +77,10 @@ in
         OAUTH2_OIDC_PROVIDER_NAME = oidcCfg.provider.displayName;
         OAUTH2_CLIENT_ID_FILE = serviceCfg.access.oidc.id.file;
         OAUTH2_CLIENT_SECRET_FILE = serviceCfg.access.oidc.secret.file;
+        # Admin follows the admin group, set at account creation and on every sign-in.
+        OAUTH2_ADDITIONAL_SCOPES = "groups";
+        OAUTH2_GROUP_CLAIM = "groups";
+        OAUTH2_ADMIN_GROUP = config.selfhost.groups.admin;
       };
     };
 
@@ -89,7 +90,7 @@ in
     systemd.services.miniflux-dbsetup.serviceConfig.RemainAfterExit = true; # oneshot must stay active to satisfy start-limit
 
     systemd.services.miniflux-configure = {
-      description = "Reconcile per-user Miniflux settings (admin + freeform preferences)";
+      description = "Reconcile per-user Miniflux settings";
       wantedBy = [ "miniflux.service" ];
       after = [ "miniflux.service" ];
       requires = [ "miniflux.service" ];
