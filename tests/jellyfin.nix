@@ -64,6 +64,23 @@ pkgs.testers.runNixOSTest {
           enable = true;
           policy.EnableSubtitleManagement = true;
         };
+
+        # A local account from a root-only file, which the unprivileged reconcile only sees as a credential.
+        users.carol = {
+          email = "carol@test.local";
+          firstName = "Carol";
+          lastName = "User";
+          auth.oidc.enable = false;
+          services.jellyfin = {
+            enable = true;
+            passwordFile = "/etc/carol-jellyfin-password";
+          };
+        };
+      };
+
+      environment.etc."carol-jellyfin-password" = {
+        text = "carol-local-password";
+        mode = "0400";
       };
 
       systemd.tmpfiles.rules = [
@@ -95,6 +112,14 @@ pkgs.testers.runNixOSTest {
         f"-d '{{\"Username\":\"admin\",\"Pw\":\"{pw}\"}}'"
     ))["AccessToken"]
     auth = f"-H 'Authorization: MediaBrowser Token=\"{token}\"'"
+
+    # The reconcile runs unprivileged, and still set carol's password from her root-only file.
+    machine.succeed(
+        "curl -sf -o /dev/null -X POST http://127.0.0.1:8096/Users/AuthenticateByName "
+        "-H 'Content-Type: application/json' "
+        f"-H 'Authorization: {client}' "
+        "-d '{\"Username\":\"carol\",\"Pw\":\"carol-local-password\"}'"
+    )
 
     def api(path):
         return json.loads(machine.succeed(f"curl -sf {auth} http://127.0.0.1:8096{path}"))

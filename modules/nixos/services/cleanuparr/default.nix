@@ -36,7 +36,7 @@ let
       lib.mapAttrs (name: arr: {
         inherit (arr) name version;
         inherit (cfg.services.${name}) url;
-        inherit (cfg.apps.${name}) apiKeyFile;
+        apiKeyCredential = "${name}-api-key"; # the reconcile runs unprivileged and reads only what it is handed
       }) arrs
       // lib.optionalAttrs cfg.apps.transmission.enable {
         downloadClient = {
@@ -163,6 +163,12 @@ in
       startLimitBurst = 3;
       serviceConfig = {
         Type = "oneshot";
+        DynamicUser = true;
+        LoadCredential = [
+          "provisioner-password:${cfg.runtimeSecrets.${passwordSecret}.path}"
+        ]
+        ++ lib.mapAttrsToList (name: _: "${name}-api-key:${cfg.apps.${name}.apiKeyFile}") arrs
+        ++ lib.optional notifyEnabled "ntfy-token:${notify.tokenFile}";
         RemainAfterExit = true;
         TimeoutStartSec = 600;
         Restart = "on-failure";
@@ -178,9 +184,9 @@ in
       environment = {
         CLEANUPARR_URL = serviceCfg.url;
         CLEANUPARR_CONFIG_FILE = reconcileJson;
-        CLEANUPARR_CREDENTIALS_FILE = cfg.runtimeSecrets.${passwordSecret}.path;
+        CLEANUPARR_CREDENTIALS_FILE = "%d/provisioner-password";
       }
-      // lib.optionalAttrs notifyEnabled { NTFY_TOKEN_FILE = notify.tokenFile; };
+      // lib.optionalAttrs notifyEnabled { NTFY_TOKEN_FILE = "%d/ntfy-token"; };
       script = lib.getExe configure;
     };
   };

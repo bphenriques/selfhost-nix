@@ -66,7 +66,7 @@ def ensure_arr_instance [token: string, arr: string, instance: record] {
     enabled: true
     name: $instance.name
     url: $instance.url
-    apiKey: (open $instance.apiKeyFile | str trim)
+    apiKey: (open $"($env.CREDENTIALS_DIRECTORY)/($instance.apiKeyCredential)" | str trim)
     version: $instance.version
   }
 }

@@ -172,10 +172,10 @@ def ensure_users [headers: list<any>] {
   mut existing = get_config $headers "/Users"
   for user in $config.users {
     if ($existing | where Name == $user.username | is-empty) {
-      let password = if $user.passwordFile == null {
+      let password = if $user.passwordCredential == null {
         random chars --length 32
       } else {
-        open $user.passwordFile | str trim
+        open $"($env.CREDENTIALS_DIRECTORY)/($user.passwordCredential)" | str trim
       }
       let r = http post $"($base_url)/Users/New" {Name: $user.username, Password: $password} --content-type application/json --headers $headers --full --allow-errors
       if $r.status != 200 {

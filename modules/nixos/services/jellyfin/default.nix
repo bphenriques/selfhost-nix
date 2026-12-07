@@ -28,7 +28,8 @@ let
       };
       users = lib.mapAttrsToList (_: u: {
         inherit (u) username;
-        inherit (u.services.jellyfin) passwordFile;
+        # A credential name, since the reconcile runs unprivileged and reads only what it is handed.
+        passwordCredential = if u.services.jellyfin.passwordFile == null then null else "password-${u.username}";
         policy = app.defaultPolicy // u.services.jellyfin.policy;
       }) enabledUsers;
     }
@@ -180,6 +181,13 @@ in
         Type = "oneshot";
         RemainAfterExit = true;
         TimeoutStartSec = 600;
+        DynamicUser = true;
+        LoadCredential = [
+          "admin-password:${config.selfhost.runtimeSecrets.jellyfin-admin-password.path}"
+        ]
+        ++ lib.mapAttrsToList (_: u: "password-${u.username}:${u.services.jellyfin.passwordFile}") (
+          lib.filterAttrs (_: u: u.services.jellyfin.passwordFile != null) enabledUsers
+        );
         Restart = "on-failure";
         RestartSec = 10;
         ProtectSystem = "strict";
@@ -193,7 +201,7 @@ in
       environment = {
         JELLYFIN_URL = serviceCfg.url;
         JELLYFIN_ADMIN_USERNAME = "admin";
-        JELLYFIN_ADMIN_PASSWORD_FILE = config.selfhost.runtimeSecrets.jellyfin-admin-password.path;
+        JELLYFIN_ADMIN_PASSWORD_FILE = "%d/admin-password";
         JELLYFIN_CONFIG_FILE = configFile;
       };
       script = lib.getExe jellyfin-configure;
