@@ -93,32 +93,17 @@ every start.
 
 ## Paperless
 
-With an OIDC provider it federates, turns off the password form and sends the sign-in page straight to the
-provider. The client also accepts `x-paperless://oidc-callback`, where an iOS app that signs in through the
-provider itself returns. Members of the admin group become superusers on each sign-in. Upstream creates a local
-`homelab-admin` on first start, with a generated password (`homelab-secrets cat paperless-admin-password`),
-which the framework uses for the API. It is set only once, so a regenerated secret makes provisioning fail
-with a refusal until it is set again:
+Federates with the OIDC provider and skips the password form. Admin group members become superusers on sign-in.
+The client also accepts `x-paperless://oidc-callback`, for mobile apps that sign in themselves.
 
-```console
-$ sudo paperless-manage changepassword homelab-admin
-```
+The framework calls the API as a local `homelab-admin` (`homelab-secrets cat paperless-admin-password`). Upstream
+sets that password only when it creates the user, so after regenerating the secret run
+`sudo paperless-manage changepassword homelab-admin`.
 
-Mail accounts, rules and workflows are Paperless's own settings, made in its UI and kept in its database.
+A service account with `services.paperless.enable` gets a read-only login
+(`homelab-secrets cat paperless-password-<account>`). It sees documents shared with it, and any without an owner.
 
-A service account with `services.paperless.enable` gets a read-only API login
-(`homelab-secrets cat paperless-password-<account>`, sent as basic auth). It sees no document until one is
-shared with it through the document's permissions, by hand or by a workflow such as "consumed by mail rule
-*bills*: give view to the account". Its client should only call the endpoints it needs: the login can still
-mint an API token for itself, which outlives a password rotation.
-
-A document without an owner is visible to every login with read rights, the service account included. Mail
-and uploads always set one. Only the consume folder leaves it empty, so give such documents an owner with a
-consumption workflow.
-
-On a selfhost share, the paths under it are left to the share's automount guard rather than to upstream's
-mount requirement, so a share that is down at boot does not keep Paperless down after it returns. Nothing
-creates them at boot either: make the folders on the share once, writable by the `paperless` user.
+Paths on a selfhost share wait for its automount and are not created at boot, so make them once.
 
 ## WireGuard
 
