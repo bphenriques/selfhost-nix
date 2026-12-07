@@ -92,7 +92,7 @@ pkgs.testers.runNixOSTest {
     machine.succeed("systemctl start homelab-backup-other.service")
 
     # rustic keeps its cache, rather than re-reading the repository's index every run.
-    machine.fail("journalctl -u homelab-backup-test.service | grep -q 'using no cache'")
+    assert "using no cache" not in machine.succeed("journalctl -u homelab-backup-test.service")
     machine.succeed("test -n \"$(ls -A /var/cache/homelab-backup)\"")
 
     # The repo was initialized and holds a snapshot.

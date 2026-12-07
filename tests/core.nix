@@ -164,7 +164,7 @@ pkgs.testers.runNixOSTest {
     machine.systemctl("restart homelab-runtime-secrets.service")
     machine.wait_for_unit("homelab-runtime-secrets.service")
     machine.fail("test -e /var/lib/homelab-secrets/test-guarded")
-    machine.succeed("journalctl -u homelab-runtime-secrets.service | grep -q 'still holds data it protects'")
+    assert "still holds data it protects" in machine.succeed("journalctl -u homelab-runtime-secrets.service")
 
     # Data gone (empty guard): safe to regenerate.
     machine.succeed("rm -rf /var/lib/guard-data")

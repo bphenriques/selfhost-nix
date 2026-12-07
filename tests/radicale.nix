@@ -104,8 +104,8 @@ pkgs.testers.runNixOSTest {
 
       # Every change is a commit naming its login, so the item the agent deleted can be restored.
       git = "runuser -u radicale -- git -C ${collections}"
-      machine.succeed(f"{git} log --format=%s -- collection-root/admin/cal/a.ics | grep -q 'Changes by agent'")
-      machine.succeed(f"{git} log --format=%s | grep -q 'Changes by carol'")
+      assert "Changes by agent" in machine.succeed(f"{git} log --format=%s -- collection-root/admin/cal/a.ics")
+      assert "Changes by carol" in machine.succeed(f"{git} log --format=%s")
       machine.succeed(f"test -z \"$({git} status --porcelain)\"")
       machine.succeed(f"{git} checkout -q HEAD~2 -- collection-root/admin/cal/a.ics && {git} -c user.name=admin -c user.email=admin@localhost commit -q -m Restore")
       expect("admin", "GET", "admin/cal/a.ics", ["200"])
