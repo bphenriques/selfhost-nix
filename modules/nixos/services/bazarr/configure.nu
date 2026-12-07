@@ -25,6 +25,8 @@ def get_json [path: string] {
 # is authoritative: a profile we stop declaring is deleted.
 def build_profiles [existing: list<any>] {
   let declared = $config | get -o languageProfiles | default []
+  # New profiles number above every existing id, so they never take one a kept profile still holds.
+  let base = $existing | get -o profileId | append 0 | math max
   $declared | enumerate | each { |it|
     let profile = $it.item
     let previous = $existing | where name == $profile.name | get 0?
@@ -46,7 +48,7 @@ def build_profiles [existing: list<any>] {
       $match.id
     }
     {
-      profileId: (if $previous == null { $it.index + 1 } else { $previous.profileId })
+      profileId: (if $previous == null { $base + $it.index + 1 } else { $previous.profileId })
       name: $profile.name
       cutoff: $cutoff
       items: $items

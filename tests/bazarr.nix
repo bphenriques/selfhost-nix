@@ -99,6 +99,19 @@ pkgs.testers.runNixOSTest {
       assert {p["name"]: p["profileId"] for p in again} == {p["name"]: p["profileId"] for p in profiles}, \
           "profile ids changed on re-reconcile"
 
+      # Dropping the first profile and adding one: the new one must not take the id the kept one holds.
+      machine.succeed(
+          "mkdir -p /run/systemd/system/bazarr-configure.service.d"
+          " && jq '.languageProfiles = [{name: \"Multi\", languages: [\"en\", \"fr\"]}, {name: \"New\", languages: [\"de\"]}]"
+          " | .defaultProfile = \"Multi\"' \"$(systemctl show bazarr-configure -p Environment --value | tr ' ' '\\n' | sed -n 's/^BAZARR_CONFIG_FILE=//p')\" > /run/bazarr-changed.json"
+          " && printf '[Service]\\nEnvironment=BAZARR_CONFIG_FILE=/run/bazarr-changed.json\\n' > /run/systemd/system/bazarr-configure.service.d/changed.conf"
+          " && systemctl daemon-reload && systemctl restart bazarr-configure.service"
+      )
+      changed = {p["name"]: p["profileId"] for p in json.loads(machine.succeed(f"curl -sf -H 'X-API-KEY: {key}' ${api}/system/languages/profiles"))}
+      assert set(changed) == {"Multi", "New"}, f"unexpected profiles: {changed}"
+      assert changed["Multi"] == by_name["Multi"]["profileId"], "the kept profile was renumbered"
+      assert changed["New"] != changed["Multi"], f"two profiles share an id: {changed}"
+
       machine.wait_for_unit("prometheus-exportarr-bazarr-exporter.service")
       machine.wait_until_succeeds("curl -sf http://127.0.0.1:${exporterPort}/metrics | grep '^bazarr_' >/dev/null", timeout=60)
     '';
