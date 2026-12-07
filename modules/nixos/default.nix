@@ -5,6 +5,7 @@
     ./tasks-registry.nix
     ./users.nix
     ./service-accounts.nix
+    ./release.nix
     ./runtime-secrets.nix
     ./dashboards/tiles.nix
 

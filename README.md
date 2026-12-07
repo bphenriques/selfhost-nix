@@ -2,7 +2,6 @@
 
 [![Nix Flakes](https://img.shields.io/badge/Nix-flakes-5277C3?logo=nixos&logoColor=white)](https://nixos.org/)
 [![Docs](https://img.shields.io/badge/docs-site-blue)](https://bphenriques.github.io/selfhost-nix)
-[![Status](https://img.shields.io/badge/status-unstable-orange)](#out-of-scope)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
 Opinionated NixOS flake for single-admin homelab environments that typically repeatedly deal with reverse proxy, authentication/authorization, runtime secrets, backups, monitoring and notifications.
@@ -36,8 +35,16 @@ I created to support my own [homelab](https://github.com/bphenriques/dotfiles) a
 > [!NOTE]
 > For a more different yet mature approach, consider [`nix-podman-stacks`](https://github.com/Tarow/nix-podman-stacks).
 
-> [!WARNING]
-> **Work in progress.** Highly experimental. Will consider a proper release during next NixOS release.
+## Versions
+
+Like home-manager, a branch per NixOS release, each tested against its nixpkgs:
+
+| Branch | nixpkgs | |
+| --- | --- | --- |
+| `main` | nixos-unstable | recommended: features and fixes land here first |
+| `release-26.11` | nixos-26.11 | fixes and security only |
+
+A mismatch warns at evaluation, and `selfhost.enableNixpkgsReleaseCheck = false` silences it.
 
 ## Out of Scope
 

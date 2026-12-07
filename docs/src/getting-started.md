@@ -8,9 +8,13 @@
 
 ```nix,ignore
 # flake.nix
-inputs.selfhost-nix.url = "github:bphenriques/selfhost-nix";
+inputs.selfhost-nix.url = "github:bphenriques/selfhost-nix";  # nixos-unstable; on nixos-26.11, append /release-26.11
 inputs.selfhost-nix.inputs.nixpkgs.follows = "nixpkgs";
 ```
+
+`main` follows nixos-unstable and is the recommended branch. Each stable NixOS release gets a
+`release-YY.MM` branch that takes fixes only, and a mismatch between the branch and your nixpkgs warns at
+evaluation.
 
 Import the module into a host:
 

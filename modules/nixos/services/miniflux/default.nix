@@ -36,7 +36,7 @@ in
         meta.description = lib.mkDefault "RSS Reader";
         meta.category = lib.mkDefault "productivity";
         port = lib.mkDefault 8081;
-        access.allowedGroups = lib.mkDefault [ config.selfhost.groups.admin ];
+        access.allowedGroups = lib.mkIf oidcCfg.active (lib.mkDefault [ config.selfhost.groups.admin ]);
         healthcheck.path = "/healthcheck";
         # Miniflux keeps its local admin either way, so it federates only where a provider exists.
         access.model = lib.mkDefault (if oidcCfg.active then "oidc" else "native");

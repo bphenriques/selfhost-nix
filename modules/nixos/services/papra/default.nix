@@ -35,7 +35,7 @@ in
         meta.description = lib.mkDefault "Document Management";
         meta.category = lib.mkDefault "productivity";
         port = lib.mkDefault 1221;
-        access.allowedGroups = lib.mkDefault [ cfg.groups.admin ];
+        access.allowedGroups = lib.mkIf oidcCfg.active (lib.mkDefault [ cfg.groups.admin ]);
         # Papra's own email login is the consumer's to configure; it federates only where a provider exists.
         access.model = lib.mkDefault (if oidcCfg.active then "oidc" else "native");
         access.oidc = {

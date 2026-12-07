@@ -84,7 +84,7 @@ in
         meta.category = lib.mkDefault "productivity";
         port = lib.mkDefault 3100;
         subdomain = lib.mkDefault "git";
-        access.allowedGroups = lib.mkDefault [ config.selfhost.groups.admin ];
+        access.allowedGroups = lib.mkIf oidcCfg.active (lib.mkDefault [ config.selfhost.groups.admin ]);
         # Gitea keeps a break-glass local admin, so it federates only where a provider exists.
         access.model = lib.mkDefault (if oidcCfg.active then "oidc" else "native");
         # No PKCE: goth's OIDC provider, which Gitea signs in through, sends no code challenge.
