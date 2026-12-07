@@ -1,0 +1,34 @@
+{
+  "_comment": "Requests configure.nu sends, and the enum numbers default.nix maps, checked at build against openapi.json in the packaged Kavita's source (api-contract-check). Keep in sync when editing configure.nu.",
+  "sends": {
+    "get /api/Health": [],
+    "get /api/Admin/exists": [],
+    "post /api/Account/register": ["username", "password"],
+    "post /api/Account/login": ["username", "password"],
+    "get /api/Library/libraries": [],
+    "get /api/Library/metadata-providers": [],
+    "post /api/Library/create": [
+      "id", "name", "type", "folders", "fileGroupTypes", "folderWatching", "includeInDashboard", "includeInSearch",
+      "manageCollections", "manageReadingLists", "allowScrobbling", "allowMetadataMatching", "enableMetadata",
+      "removePrefixForSortName", "inheritWebLinksFromFirstChapter", "excludePatterns", "metadataProvider"
+    ],
+    "post /api/Library/update": [
+      "id", "name", "type", "folders", "fileGroupTypes", "folderWatching", "includeInDashboard", "includeInSearch",
+      "manageCollections", "manageReadingLists", "allowScrobbling", "allowMetadataMatching", "enableMetadata",
+      "removePrefixForSortName", "inheritWebLinksFromFirstChapter", "excludePatterns", "metadataProvider", "defaultLanguage"
+    ],
+    "get /api/Settings": [],
+    "post /api/Settings": ["hostName", "allowStatCollection", "oidcConfig"],
+    "get /api/Users": [],
+    "post /api/Account/update": ["userId", "username", "email", "roles", "libraries", "ageRestriction", "identityProvider"]
+  },
+  "enums": {
+    "LibraryType": { "Manga": 0, "Comic": 1, "Book": 2, "Image": 3, "LightNovel": 4, "ComicVine": 5 },
+    "FileTypeGroup": { "Archive": 1, "Epub": 2, "Pdf": 3, "Images": 4 },
+    "AgeRating": {
+      "EarlyChildhood": 2, "Everyone": 3, "G": 4, "Everyone10Plus": 5, "PG": 6, "KidsToAdults": 7, "Teen": 8,
+      "Mature15Plus": 9, "Mature17Plus": 10, "Mature": 11, "R18Plus": 12, "AdultsOnly": 13, "X18Plus": 14, "NotApplicable": -1
+    },
+    "IdentityProvider": { "OpenIdConnect": 1 }
+  }
+}

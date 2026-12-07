@@ -137,6 +137,7 @@ in
   vm-papra = runTest ./papra.nix;
   vm-paperless = runTest ./paperless.nix;
   vm-jellyfin = runTest ./jellyfin.nix;
+  vm-kavita = runTest ./kavita.nix;
   vm-shares = runTest ./shares-vm.nix;
 
   # Eval-only: pure framework derivations/assignments against the live framework (no VM boot).
@@ -160,5 +161,6 @@ in
   oidc-rotation-eval = runEval ./oidc-rotation.nix;
   filebrowser-quantum-oidc-eval = runEval ./filebrowser-quantum-oidc.nix;
   paperless-eval = runEval ./paperless-eval.nix;
+  kavita-eval = runEval ./kavita-eval.nix;
   api-contract-check = import ./api-contract-check.nix { pkgs = pkgs'; };
 }

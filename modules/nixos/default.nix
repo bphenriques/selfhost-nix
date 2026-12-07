@@ -38,6 +38,7 @@
     ./services/homepage
     ./services/immich
     ./services/jellyfin
+    ./services/kavita
     ./services/miniflux
     ./services/open-webui
     ./services/papra

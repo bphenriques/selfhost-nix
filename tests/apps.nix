@@ -21,6 +21,7 @@ let
     homepage = { };
     immich = { };
     jellyfin = { };
+    kavita = { };
     miniflux = { };
     open-webui = { };
     paperless = { };
