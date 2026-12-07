@@ -190,14 +190,28 @@ def "main provision-client" [] {
   chown $"root:($client_group)" $client_dir
   write_credential $id_file ($client_id | into string) $client_group
 
-  # Only with no cached secret: since 2.13 this adds a secret rather than replacing one, and returns it only here.
-  if $is_new or (not ($secret_file | path exists)) {
+  # Minted with no cached secret or on request (oidc-rotate); the old file stays until the new secret exists.
+  let rotate_file = $"($client_dir)/rotate"
+  if $is_new or (not ($secret_file | path exists)) or ($rotate_file | path exists) {
+    # Pocket-ID keeps every secret, up to 20: revoke all but the newest, which consumers not yet restarted still use.
+    let secrets_url = $"($base_url)/api/oidc/clients/($client_id)/secrets"
+    let listed = http get $secrets_url --headers $headers --full --allow-errors
+    if $listed.status != 200 {
+      error make {msg: $"Failed to list secrets of OIDC client ($client.name): ($listed.status) - ($listed.body)"}
+    }
+    for old in ($listed.body | update createdAt { into datetime } | sort-by createdAt --reverse | skip 1) {
+      let r = http delete $"($secrets_url)/($old.id)" --headers $headers --full --allow-errors
+      if $r.status not-in [200 204] {
+        error make {msg: $"Failed to delete an old secret of OIDC client ($client.name): ($r.status) - ($r.body)"}
+      }
+    }
     # Empty *object*: the body binds into a DTO, and a bare "" would be a JSON string to it.
-    let secret_r = http post $"($base_url)/api/oidc/clients/($client_id)/secrets" {} --headers $headers --content-type application/json --full --allow-errors
+    let secret_r = http post $secrets_url {} --headers $headers --content-type application/json --full --allow-errors
     if $secret_r.status != 201 {
       error make {msg: $"Failed to generate secret for OIDC client ($client.name): ($secret_r.status) - ($secret_r.body)"}
     }
     write_credential $secret_file $secret_r.body.secret $client_group
+    rm --force $rotate_file
     print $"  Provisioned secret for: ($client.name)"
   } else {
     print $"  Secret already provisioned: ($client.name)"

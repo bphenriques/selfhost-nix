@@ -94,7 +94,7 @@ Read it once and hand it over out of band. Nothing mails it. To roll one, delete
 
 | Secret | How it rotates |
 |---|---|
-| OIDC client secrets | Framework-managed: `oidc-rotate [<client>]` (always available) or the opt-in `rotation` timer. It removes the secret and the provider re-mints it. |
+| OIDC client secrets | Framework-managed: `oidc-rotate [<client>]` (always available) or the opt-in `rotation` timer. The provider mints a new secret, then revokes all but it and the previous one, so a consumer not yet restarted still signs in. A failed rotation leaves the secret and its consumers as they were. Run it twice to revoke a leaked secret. |
 | Random per-service secrets (`onMissing = "regenerate"`) | Delete the file, then `systemctl restart homelab-runtime-secrets.service`. A rebuild alone will not do it: the unit is a `RemainAfterExit` oneshot, so systemd leaves it alone until its definition changes. |
 | Data-bound keys (`onMissing.generateOnce`) | **Manual and deliberate.** Rotating means re-keying the data it protects, so the framework refuses to auto-rotate (that would brick the data). Remove the secret *together with* the data at the path `generateOnce` names, then restart the unit above. |
 | Externally-synced secrets (`onMissing = "warn"`) | Rotate in your own store. The framework leaves them untouched. |

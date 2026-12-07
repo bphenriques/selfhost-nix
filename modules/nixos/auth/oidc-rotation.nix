@@ -24,8 +24,11 @@ let
       rotate_one() {
         local c="$1"
         echo "Rotating OIDC client secret: $c"
-        rm -f "${oidcCfg.credentials.dir}/$c/secret"   # rotate-when-missing regenerates it
-        systemctl restart "${prefix}$c.service"         # → cascades to the client's consumers
+        touch "${oidcCfg.credentials.dir}/$c/rotate"   # the provisioner mints a new secret, then removes it
+        # Mint alone, so a failure leaves the consumers running; only then restart them onto the new secret.
+        systemctl restart --job-mode=ignore-dependencies "${prefix}$c.service"
+        read -ra consumers <<<"$(systemctl show --property=RequiredBy --value "${prefix}$c.service")"
+        if [ "''${#consumers[@]}" -gt 0 ]; then systemctl try-restart "''${consumers[@]}"; fi
       }
       if [ "$#" -eq 0 ]; then
         # shellcheck disable=SC2043  # the client list is generated and may have one or many entries
@@ -68,7 +71,7 @@ in
           ProtectKernelTunables = true;
           ProtectControlGroups = true;
           RestrictSUIDSGID = true;
-          ReadWritePaths = [ oidcCfg.credentials.dir ]; # removes the secret it wants re-minted
+          ReadWritePaths = [ oidcCfg.credentials.dir ]; # writes the rotate marker
         };
       };
 

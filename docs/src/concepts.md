@@ -115,7 +115,7 @@ ingress-less UDP server, and deSEC a headless DDNS timer. The catalog and each a
 backend. Each takes a missing-file policy: regenerate, leave absent, or generate-once for data-bound keys
 (see the options). `runtimeTemplates` render config that must embed a secret into tmpfs, standing the value
 in as a named placeholder so it never reaches the store. Rotation is deliberate: remove the value and restart
-its generator (`oidc-rotate` wraps this for OIDC clients).
+its generator. OIDC clients rotate with `oidc-rotate` instead, which keeps the old secret until the new one exists.
 
 Which policy a secret wants follows from what it protects. A value the host can re-apply at will â an API
 key a reconciler pushes back into its app â may regenerate whenever it goes missing. A value that encrypts
