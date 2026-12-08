@@ -1,31 +1,5 @@
 # Both consumer patterns: `admin` owns an external library, `family` uploads; no provider, so the model is native.
 { pkgs, common, ... }:
-let
-  contract = ../packages/immich-configure/api-contract.json;
-
-  check-contract = pkgs.writeShellApplication {
-    name = "immich-check-contract";
-    runtimeInputs = [ pkgs.jq ];
-    text = ''
-      problems=$(jq --slurpfile spec "$1" -r '
-        .sends | to_entries[] | .key as $op | (.key | split(" ")) as [$m, $p]
-        | ($spec[0].paths[$p][$m].requestBody.content["application/json"].schema["$ref"] // "") as $ref
-        | if $ref == "" then "\($op): no JSON request body in spec"
-          else ($ref | split("/") | last) as $dto
-          | (.value - ($spec[0].components.schemas[$dto].properties | keys)) as $unknown
-          | if ($unknown | length) > 0
-            then "\($op): absent from \($dto): \($unknown | join(", "))"
-            else empty end
-          end' ${contract})
-
-      if [ -n "$problems" ]; then
-        echo "$problems"
-        exit 1
-      fi
-      echo "immich request contract OK"
-    '';
-  };
-in
 pkgs.testers.runNixOSTest {
   name = "selfhost-immich";
 
@@ -37,8 +11,6 @@ pkgs.testers.runNixOSTest {
       # Immich brings up Postgres and Redis alongside the server.
       virtualisation.memorySize = 4096;
       virtualisation.diskSize = 8192;
-
-      environment.systemPackages = [ check-contract ];
 
       selfhost = {
         apps.immich.enable = true;
@@ -83,8 +55,6 @@ pkgs.testers.runNixOSTest {
     machine.wait_for_unit("immich-server.service")
     machine.wait_for_unit("immich-configure.service")
 
-    machine.succeed("curl -sf http://127.0.0.1:2283/api/spec.json -o /tmp/spec.json")
-    print(machine.succeed("immich-check-contract /tmp/spec.json"))
 
     pw = machine.succeed("cat /var/lib/homelab-secrets/immich-admin-password").strip()
     token = json.loads(machine.succeed(

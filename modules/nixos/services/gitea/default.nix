@@ -193,6 +193,13 @@ in
       '';
     };
 
+    system.checks = [
+      (pkgs.runCommand "gitea-api-contract" { } ''
+        ${lib.getExe pkgs.selfhost.api-contract-check} ${config.services.gitea.package.src}/templates/swagger/v1-openapi3.generated.json ${./api-contract.json}
+        touch $out
+      '')
+    ];
+
     systemd.services.gitea-configure = {
       description = "Gitea setup (admin, users, service-account keys)";
       wantedBy = [ "gitea.service" ];

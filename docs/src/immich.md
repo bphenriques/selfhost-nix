@@ -74,7 +74,7 @@ favourites that a re-scan cannot rebuild.
 ## Keeping up with Immich
 
 Immich moves API routes across major releases. `api-contract.json` beside the script declares the request
-payloads `configure.nu` sends, and the `vm-immich` test asserts them against the server's own
-`/api/spec.json`. Immich validates with zod, which strips unknown keys rather than rejecting them, so a
-renamed field would otherwise stop being applied with nothing to show for it. Bumping nixpkgs and running
-the test is what tells you the reconciler still holds.
+payloads `configure.nu` sends, and the host's build checks them against the OpenAPI document in the packaged
+Immich source. Immich validates with zod, which strips unknown keys rather than rejecting them, so a renamed
+field would otherwise stop being applied with nothing to show for it. A nixpkgs bump that breaks it fails the
+build.

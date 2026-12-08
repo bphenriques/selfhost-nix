@@ -1,0 +1,6 @@
+{
+  "_comment": "Requests configure.nu sends, checked at build against templates/swagger/v1-openapi3.generated.json in the packaged Gitea source (api-contract-check). Everything else goes through the gitea admin CLI. Keep in sync when editing configure.nu.",
+  "sends": {
+    "post /admin/users/{username}/keys": ["key", "title", "read_only"]
+  }
+}

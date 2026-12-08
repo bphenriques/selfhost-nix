@@ -38,6 +38,7 @@ let
     }
   );
 
+  immich-configure = pkgs.writers.writeNuBin "immich-configure" ./configure.nu;
 in
 {
   imports = [ ./user.nix ];
@@ -113,6 +114,13 @@ in
       SupplementaryGroups = serviceCfg.access.oidc.systemd.supplementaryGroups;
     };
 
+    system.checks = [
+      (pkgs.runCommand "immich-api-contract" { } ''
+        ${lib.getExe pkgs.selfhost.api-contract-check} ${config.services.immich.package.src}/open-api/immich-openapi-specs.json ${./api-contract.json}
+        touch $out
+      '')
+    ];
+
     systemd.services.immich-configure = {
       description = "Reconcile Immich accounts and external libraries";
       wantedBy = [ "immich-server.service" ];
@@ -121,7 +129,7 @@ in
       partOf = [ "immich-server.service" ];
       restartTriggers = [
         configFile
-        pkgs.selfhost.immich-configure
+        immich-configure
       ];
       startLimitIntervalSec = 300;
       startLimitBurst = 3;
@@ -145,7 +153,7 @@ in
         IMMICH_URL = serviceCfg.url;
         IMMICH_CONFIG_FILE = configFile;
       };
-      script = lib.getExe pkgs.selfhost.immich-configure;
+      script = lib.getExe immich-configure;
     };
   };
 }

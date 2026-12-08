@@ -10,8 +10,9 @@ Opinionated NixOS modules for a single-admin selfhost. Architecture is in [READM
   - `nullOr` only where `null` is a real value in the domain (no category, no backup hook), never as "not supplied yet".
   - Derive "is X active" from the data (`isDefined`, a non-empty registry). Don't store a flag.
 - YAGNI. Read neighbouring files and match their patterns.
+- The app catalogue is what its one consumer runs. A new app needs a real user, and one that drives an HTTP API needs an `api-contract.json`.
 - Accepted duplication, keep inline: per-service configure/reconcile `serviceConfig` scaffolding, the nushell `wait_ready`/status helpers, restart-backoff blocks.
-- A reconciler that drives an app's HTTP API keeps `api-contract.json` beside it: checked at build by `pkgs.selfhost.api-contract-check` in `system.checks` when the package ships its OpenAPI document (kavita, seerr), otherwise in its VM test against the served one (jellyfin, immich).
+- A reconciler that drives an app's HTTP API keeps `api-contract.json` beside it: checked at build by `pkgs.selfhost.api-contract-check` in `system.checks` when the package ships its OpenAPI document (gitea, immich, kavita, seerr), otherwise in its VM test against the served one (jellyfin, filebrowser-quantum).
 - Hardening is not duplication to tolerate drift in. Every unit this repo defines carries `ProtectHome`, `PrivateTmp`, `NoNewPrivileges`, `ProtectKernelTunables`, `ProtectControlGroups`, `RestrictSUIDSGID`. Drop a line only where it conflicts, and say why. Add nothing to units nixpkgs owns.
 - Filesystem sandbox is opt-in. `ProtectSystem = "strict"` only for a root unit that writes nothing, or writes only constant paths this repo owns (`oidc-rotate`, `wireguard-keygen`). A missed `ReadWritePaths` fails at the write, not at start.
 - One concern per file in `modules/nixos/`. Core per-user fragments live in `schemas/`.
