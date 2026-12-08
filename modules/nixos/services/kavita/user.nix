@@ -15,8 +15,8 @@ in
           };
           includeUnrated = lib.mkOption {
             type = lib.types.bool;
-            default = true;
-            description = "Whether this user also sees series with no age rating.";
+            default = false;
+            description = "Whether this user also sees series with no age rating. It only matters under an ageRating limit.";
           };
           libraries = lib.mkOption {
             type = lib.types.nullOr (lib.types.listOf lib.types.str);

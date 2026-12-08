@@ -119,20 +119,22 @@ def reconcile_accounts [library_map: record, headers: record] {
   let oidc = $config.oidc
   if $oidc == null { return }
   for user in (http get $"($base_url)/api/Users" --headers $headers | where identityProvider == $oidc.identityProvider) {
-    let declared = $oidc.users | get -o $user.username
+    let admin = $user.username in $oidc.admins
+    # Kavita forces admins to no age limit, so their per-user record would never converge.
+    let declared = if $admin { null } else { $oidc.users | get -o $user.username }
     let age = {
       ageRating: ($declared.ageRating? | default $oidc.ageRating)
       includeUnknowns: ($declared.includeUnrated? | default true)
     }
-    let admin = $user.username in $oidc.admins
     let roles = if $admin { ["Admin"] } else { $oidc.defaultRoles }
     let held = $user.libraries | each {|l| $l.id } | sort
-    let wanted = if $declared.libraries? != null {
-      $declared.libraries | each {|name| $library_map | get $name }
+    let libraries = if $admin or ($library_map | is-empty) {
+      $held
+    } else if $declared.libraries? != null {
+      $declared.libraries | each {|name| $library_map | get $name } | sort
     } else {
-      $library_map | values
+      $library_map | values | sort
     }
-    let libraries = if $admin or ($library_map | is-empty) { $held } else { $wanted | sort }
     # Kavita adds the hidden Pleb role to every non-admin it updates.
     let current = {
       roles: ($user.roles | where $it != "Pleb" | sort)

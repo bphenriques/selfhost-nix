@@ -124,9 +124,7 @@ const REQUEST = 32
 const ADVANCED = 8192
 const AUTO_APPROVE = 128 bit-or 256 bit-or 512
 const RECENT_VIEW = 67108864
-# No arr is linked as 4K, so the 4K request and auto-approve bits are managed off.
-const FOUR_K = 1024 bit-or 32768 bit-or 65536 bit-or 131072
-const MANAGED = $REQUEST bit-or $ADVANCED bit-or $AUTO_APPROVE bit-or $RECENT_VIEW bit-or $FOUR_K
+const MANAGED = $REQUEST bit-or $ADVANCED bit-or $AUTO_APPROVE bit-or $RECENT_VIEW
 
 def set_permissions [users: list<record>] {
   let accounts = (http get (api "/user?take=1000") --headers $headers).results

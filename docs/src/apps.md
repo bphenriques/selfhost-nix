@@ -61,14 +61,14 @@ members Admin instead, reconciled on each run. A user's `services.kavita` narrow
 
 ```nix
 selfhost.users.alice.services.kavita = {
-  ageRating = "Teen";      # the highest rating shown, NotApplicable by default
-  includeUnrated = false;  # hide series with no rating
+  ageRating = "Teen";      # the highest rating shown, NotApplicable by default. Hides unrated series too
   libraries = [ "Books" ]; # every declared library by default
 };
 ```
 
-These apply from the run after the account's first sign-in. With no libraries declared, accounts keep the
-libraries set in Kavita.
+A new account starts with every library and no limit, until the reconcile next runs: sign in once as that
+user, then `systemctl restart kavita-configure`. Admins always see everything. With no libraries declared,
+accounts keep the libraries set in Kavita.
 
 A library's name is its identity. Its type, folders and file types are reconciled, and everything else,
 including the metadata provider (Kavita's first choice for the type at creation), keeps what Kavita holds.
@@ -79,8 +79,7 @@ Folders are mounted read-only for Kavita.
 Signs in through the local Jellyfin, since Seerr has no OIDC: the first run completes the setup wizard as
 Jellyfin's admin, and people sign in with their Jellyfin password. So a user with `services.seerr.enable`
 needs a Jellyfin account with a `passwordFile`, and is imported from Jellyfin on the next run. Their three
-permissions are reconciled, 4K requests are off since no arr is linked as 4K, and any other permission
-granted in Seerr is kept.
+permissions are reconciled, and any other permission granted in Seerr is kept.
 
 `radarr` and `sonarr` link the local apps by default, while `rootFolder` and `qualityProfile` are yours to name,
 since they are taste. A remote arr is reached over plain HTTP, so one behind TLS cannot be linked. With a

@@ -1,4 +1,4 @@
-# Kavita: the admin it signs in as, a declared library created then moved, Kavita's own settings kept, loopback only.
+# Kavita: the admin it signs in as, a library created then moved, Kavita's own settings kept, per-user age and libraries.
 { pkgs, common, ... }:
 pkgs.testers.runNixOSTest {
   name = "selfhost-kavita";
