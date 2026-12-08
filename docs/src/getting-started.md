@@ -37,7 +37,8 @@ auth, dashboard tile, healthcheck, secrets). It does **not** run the service. Yo
 
 ## Prerequisites
 
-- A flake on **nixpkgs unstable**, with `selfhost-nix.inputs.nixpkgs.follows = "nixpkgs"`.
+- A flake on **nixos-unstable** (`main`) or a stable release (its `release-YY.MM` branch), with
+  `selfhost-nix.inputs.nixpkgs.follows = "nixpkgs"`.
 - A **secrets backend** ([sops-nix](https://github.com/Mic92/sops-nix), agenix, or plain files). The
   framework is path-based: every secret option takes a **file path**, never a value, so nothing secret
   reaches the Nix store. You wire the paths, and the backend is yours.

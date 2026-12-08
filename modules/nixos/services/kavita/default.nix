@@ -16,6 +16,9 @@ let
   contract = lib.importJSON ./api-contract.json;
   inherit (contract) enums;
 
+  people = lib.filter (u: !u.isAdmin) (lib.attrValues cfg.users);
+  limited = lib.filter (u: u.services.kavita.ageRating != "NotApplicable") people;
+
   configFile = pkgs.writeText "kavita-config.json" (
     builtins.toJSON {
       hostName = serviceCfg.publicUrl;
@@ -29,7 +32,16 @@ let
           {
             providerName = "Login with ${oidcCfg.provider.displayName}";
             inherit (app) defaultRoles;
-            ageRating = enums.AgeRating.NotApplicable;
+            # A new account, or one with no framework user, fails closed: as strict as the strictest declared user.
+            newAccount = {
+              ageRating =
+                if limited == [ ] then
+                  enums.AgeRating.NotApplicable
+                else
+                  lib.foldl' lib.min 99 (map (u: enums.AgeRating.${u.services.kavita.ageRating}) limited);
+              includeUnrated = limited == [ ];
+              libraries = if lib.any (u: u.services.kavita.libraries != null) people then [ ] else null;
+            };
             identityProvider = enums.IdentityProvider.OpenIdConnect;
             admins = map (u: u.username) (lib.filter (u: u.isAdmin) (lib.attrValues cfg.users));
             users = lib.listToAttrs (
@@ -138,6 +150,12 @@ in
         };
         healthcheck.path = "/api/health";
         storage.users = [ kavitaCfg.user ];
+        # Reading progress and per-user state, which a rescan does not rebuild.
+        backup.package = pkgs.writeShellApplication {
+          name = "backup-kavita";
+          runtimeInputs = [ pkgs.sqlite ];
+          text = ''sqlite3 "${kavitaCfg.dataDir}/config/kavita.db" ".backup '$OUTPUT_DIR/kavita.db'"'';
+        };
       };
 
       runtimeSecrets = {

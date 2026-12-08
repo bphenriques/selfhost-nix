@@ -96,14 +96,15 @@ def apply_settings [library_ids: list<int>, headers: record] {
   let oidc = $config.oidc
   if $oidc != null {
     # New OIDC accounts start with these; existing ones are reconciled below.
+    let new = $oidc.newAccount
     $desired = $desired | merge {oidcConfig: ($current.oidcConfig? | default {} | merge {
       providerName: $oidc.providerName
       provisionAccounts: true
       syncUserSettings: false
       defaultRoles: $oidc.defaultRoles
-      defaultLibraries: $library_ids
-      defaultAgeRestriction: $oidc.ageRating
-      defaultIncludeUnknowns: true
+      defaultLibraries: (if $new.libraries == null { $library_ids } else { [] })
+      defaultAgeRestriction: $new.ageRating
+      defaultIncludeUnknowns: $new.includeUnrated
     })}
   }
   if $desired == $current {
@@ -114,17 +115,16 @@ def apply_settings [library_ids: list<int>, headers: record] {
   print "Settings updated"
 }
 
-# Admins get every library from Kavita. Others get their user's libraries, else every declared one, else keep theirs.
+# Admins get every library from Kavita. Others get their (or a new account's) libraries, else every declared one.
 def reconcile_accounts [library_map: record, headers: record] {
   let oidc = $config.oidc
   if $oidc == null { return }
   for user in (http get $"($base_url)/api/Users" --headers $headers | where identityProvider == $oidc.identityProvider) {
     let admin = $user.username in $oidc.admins
-    # Kavita forces admins to no age limit, so their per-user record would never converge.
-    let declared = if $admin { null } else { $oidc.users | get -o $user.username }
-    let age = {
-      ageRating: ($declared.ageRating? | default $oidc.ageRating)
-      includeUnknowns: ($declared.includeUnrated? | default true)
+    let declared = $oidc.users | get -o $user.username | default $oidc.newAccount
+    # Kavita forces admins to no age limit, so theirs is left as it is.
+    let age = if $admin { $user.ageRestriction | select ageRating includeUnknowns } else {
+      {ageRating: $declared.ageRating, includeUnknowns: $declared.includeUnrated}
     }
     let roles = if $admin { ["Admin"] } else { $oidc.defaultRoles }
     let held = $user.libraries | each {|l| $l.id } | sort

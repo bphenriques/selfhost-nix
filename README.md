@@ -42,7 +42,7 @@ Like home-manager, a branch per NixOS release, each tested against its nixpkgs:
 | Branch | nixpkgs | |
 | --- | --- | --- |
 | `main` | nixos-unstable | recommended: features and fixes land here first |
-| `release-26.11` | nixos-26.11 | fixes and security only |
+| `release-26.11` | nixos-26.11 | fixes and security, backported best-effort |
 
 A mismatch warns at evaluation, and `selfhost.enableNixpkgsReleaseCheck = false` silences it.
 
