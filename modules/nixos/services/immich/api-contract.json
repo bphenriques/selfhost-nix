@@ -1,5 +1,5 @@
 {
-  "_comment": "Request payloads configure.nu sends, asserted against the server's own /api/spec.json by the vm-immich test. Immich validates with zod, which strips unknown keys instead of rejecting them, so a renamed field would silently stop being applied. Renamed routes, missing response fields and newly required fields already fail loudly when the reconciler runs, so they are not listed here. Keep in sync when editing configure.nu.",
+  "_comment": "Requests configure.nu sends, checked at build against open-api/immich-openapi-specs.json in the packaged Immich source (api-contract-check). Immich validates with zod, which strips unknown keys instead of rejecting them, so a renamed field would silently stop being applied. Renamed routes, missing response fields and newly required fields already fail loudly when the reconciler runs, so they are not listed here. Keep in sync when editing configure.nu.",
   "sends": {
     "post /auth/admin-sign-up": ["email", "name", "password"],
     "post /auth/login": ["email", "password"],

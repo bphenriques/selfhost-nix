@@ -1,37 +1,10 @@
 # Unattended wizard, a library and a policy; branding must merge, since an SSO plugin owns LoginDisclaimer.
 { pkgs, common, ... }:
-let
-  contract = ../modules/nixos/services/jellyfin/api-contract.json;
-
-  check-contract = pkgs.writeShellApplication {
-    name = "jellyfin-check-contract";
-    runtimeInputs = [ pkgs.jq ];
-    text = ''
-      problems=$(jq --slurpfile spec "$1" -r '
-        .sends | to_entries[] | .key as $op | (.key | split(" ")) as [$m, $p]
-        | ($spec[0].paths[$p][$m].requestBody.content["application/json"].schema) as $s
-        | (($s["$ref"] // $s.allOf[0]["$ref"]) // "") as $ref
-        | if $ref == "" then "\($op): no JSON request body in spec"
-          else ($ref | split("/") | last) as $dto
-          | (.value - ($spec[0].components.schemas[$dto].properties | keys)) as $unknown
-          | if ($unknown | length) > 0
-            then "\($op): absent from \($dto): \($unknown | join(", "))"
-            else empty end
-          end' ${contract})
-
-      if [ -n "$problems" ]; then
-        echo "$problems"
-        exit 1
-      fi
-      echo "jellyfin request contract OK"
-    '';
-  };
-in
 pkgs.testers.runNixOSTest {
   name = "selfhost-jellyfin";
 
   nodes.machine =
-    { config, ... }:
+    { config, pkgs, ... }:
     {
       imports = [ common ];
 
@@ -40,7 +13,7 @@ pkgs.testers.runNixOSTest {
       virtualisation.diskSize = 8192;
 
       environment.systemPackages = [
-        check-contract
+        pkgs.selfhost.api-contract-check
         pkgs.jq
       ];
 
@@ -96,7 +69,7 @@ pkgs.testers.runNixOSTest {
     machine.wait_for_unit("jellyfin-configure.service")
 
     machine.succeed("curl -sf http://127.0.0.1:8096/api-docs/openapi.json -o /tmp/spec.json")
-    print(machine.succeed("jellyfin-check-contract /tmp/spec.json"))
+    print(machine.succeed("api-contract-check /tmp/spec.json ${../modules/nixos/services/jellyfin/api-contract.json}"))
 
     # The wizard ran unattended; nothing here clicked through it.
     info = json.loads(machine.succeed("curl -sf http://127.0.0.1:8096/System/Info/Public"))

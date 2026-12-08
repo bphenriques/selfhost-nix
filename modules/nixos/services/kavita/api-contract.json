@@ -18,9 +18,16 @@
       "removePrefixForSortName", "inheritWebLinksFromFirstChapter", "excludePatterns", "metadataProvider", "defaultLanguage"
     ],
     "get /api/Settings": [],
-    "post /api/Settings": ["hostName", "allowStatCollection", "oidcConfig"],
+    "post /api/Settings": [
+      "hostName", "allowStatCollection", "oidcConfig", "oidcConfig.providerName", "oidcConfig.provisionAccounts",
+      "oidcConfig.syncUserSettings", "oidcConfig.defaultRoles", "oidcConfig.defaultLibraries",
+      "oidcConfig.defaultAgeRestriction", "oidcConfig.defaultIncludeUnknowns"
+    ],
     "get /api/Users": [],
-    "post /api/Account/update": ["userId", "username", "email", "roles", "libraries", "ageRestriction", "identityProvider"]
+    "post /api/Account/update": [
+      "userId", "username", "email", "roles", "libraries", "ageRestriction", "ageRestriction.ageRating",
+      "ageRestriction.includeUnknowns", "identityProvider"
+    ]
   },
   "enums": {
     "LibraryType": { "Manga": 0, "Comic": 1, "Book": 2, "Image": 3, "LightNovel": 4, "ComicVine": 5 },

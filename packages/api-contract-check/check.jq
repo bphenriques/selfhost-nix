@@ -18,11 +18,13 @@ def schema_of($s):
     | if $operation == null then "\($op): not in the spec"
       else
         schema_of($operation.requestBody.content["application/json"].schema) as $schema
-        | ($schema.properties // {} | keys) as $documented
+        # Top-level fields, and one level down as parent.child.
+        | ($schema.properties // {}) as $props
+        | ([$props | keys[]] + [$props | to_entries[] | .key as $p | schema_of(.value).properties? // {} | keys[] | "\($p).\(.)"]) as $documented
         | if $schema == null and ($sent | length) > 0 then "\($op): the spec has no JSON body for it"
           else
             (($sent - $documented - $allowed) | select(length > 0) | "\($op): sends fields the spec lacks: \(join(", "))"),
-            ((($schema.required // []) - $sent) | select(length > 0) | "\($op): omits required fields: \(join(", "))"),
+            ((($schema.required // []) - ($sent | map(split(".")[0]))) | select(length > 0) | "\($op): omits required fields: \(join(", "))"),
             # Breaks nothing at runtime, so a warning rather than a failed build.
             (($allowed - ($allowed - $documented)) | select(length > 0) | "warning: \($op): now documented, drop from undocumented: \(join(", "))")
           end

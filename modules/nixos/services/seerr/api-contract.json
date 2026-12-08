@@ -6,7 +6,10 @@
     "post /auth/jellyfin": ["username", "password", "hostname", "port", "urlBase", "useSsl", "email", "serverType"],
     "post /settings/initialize": [],
     "post /settings/main": ["applicationUrl"],
-    "post /settings/notifications/ntfy": ["enabled", "embedPoster", "types", "options"],
+    "post /settings/notifications/ntfy": [
+      "enabled", "embedPoster", "types", "options", "options.url", "options.topic", "options.priority", "options.locale",
+      "options.authMethodUsernamePassword", "options.authMethodToken", "options.token", "options.username", "options.password"
+    ],
     "get /settings/radarr": [],
     "post /settings/radarr": [
       "name", "hostname", "port", "apiKey", "useSsl", "baseUrl", "activeProfileId", "activeProfileName",

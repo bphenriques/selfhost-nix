@@ -1,5 +1,5 @@
 # api-contract-check passes a matching contract and fails each kind of drift, against a small spec with a $ref,
-# an allOf and an enum.
+# an allOf, a nested field and an enum.
 { pkgs, ... }:
 let
   check = pkgs.lib.getExe pkgs.selfhost.api-contract-check;
@@ -21,9 +21,11 @@ let
           properties = {
             name = { };
             kind = { };
+            meta."$ref" = "#/components/schemas/Meta";
           };
           required = [ "name" ];
         };
+        Meta.properties.tag = { };
         Kind = {
           enum = [
             0
@@ -43,6 +45,7 @@ let
       "post /items" = [
         "name"
         "kind"
+        "meta.tag"
       ];
       "get /items" = [ ];
       "post /owners" = [
@@ -57,6 +60,10 @@ let
     unknown-field.sends."post /items" = [
       "name"
       "colour"
+    ];
+    unknown-nested-field.sends."post /items" = [
+      "name"
+      "meta.colour"
     ];
     missing-required.sends."post /items" = [ "kind" ];
     missing-allof-required.sends."post /owners" = [ "name" ];
