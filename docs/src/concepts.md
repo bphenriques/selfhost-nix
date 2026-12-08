@@ -3,8 +3,8 @@
 One idea underpins everything: **declare a service once, and every cross-cutting concern reads from that
 single definition.** This page is the model. The [options reference](options.md) is the per-option truth.
 
-State the framework owns on disk â the secrets directory, backup trees, share mount points, the units it
-generates â is prefixed `homelab-`. That is a naming convention, not a second namespace: every option
+State the framework owns on disk (the secrets directory, backup trees, share mount points, the units it
+generates) is prefixed `homelab-`. That is a naming convention, not a second namespace: every option
 lives under `selfhost.`.
 
 ## The service registry
@@ -30,7 +30,7 @@ or for the providers a concern brings with it: Traefik, Prometheus, Pocket ID, t
 server each own their upstream `services.<name>` outright. You can still **add** keys alongside what they
 set, but **replacing** one needs `lib.mkForce`, since both are definitions of the same option.
 
-Not every entry owns a backend. Leave `port` unset for something that serves no HTTP at all â WireGuard
+Not every entry owns a backend. Leave `port` unset for something that serves no HTTP at all: WireGuard
 registers for its metadata and metrics, nothing more. Set `backend` to another entry's name to put a
 second hostname onto one process, with its own access model and middlewares: that is how Radicale serves
 `dav.<domain>` on htpasswd while its web UI sits behind the gateway. Only an entry that owns its socket
@@ -45,7 +45,7 @@ separate tree keyed by service name, so it rides the same entry as the service. 
 backend. Public hosts and listening ports are checked across the whole registry by one assertion, so two
 services can't silently collide.
 
-`selfhost.tasks.<name>` is the same shape for work that runs on a schedule rather than serving traffic â
+`selfhost.tasks.<name>` is the same shape for work that runs on a schedule rather than serving traffic:
 backups, provisioning, DNS updates. It names the units it owns and requests the same storage and notify
 integrations. Opting into notify gets it a failure alert, which fires once systemd has given up rather
 than on an attempt it is about to retry.
@@ -81,11 +81,11 @@ endpoint paths, so its OIDC provider must be Pocket-ID.
 
 Every entry declares **who authenticates its users**, as `access.model`:
 
-- `oidc` â the service is its own client of the provider, and users sign in there. Configure the client
+- `oidc`: the service is its own client of the provider, and users sign in there. Configure the client
   under `access.oidc`.
-- `forwardAuth` â the edge authenticates first, for services with no SSO of their own.
-- `native` â the service logs users in itself, by a mechanism the framework doesn't manage (Jellyfin).
-- `open` â nobody authenticates.
+- `forwardAuth`: the edge authenticates first, for services with no SSO of their own.
+- `native`: the service logs users in itself, by a mechanism the framework doesn't manage (Jellyfin).
+- `open`: nobody authenticates.
 
 One value, not a set of flags, because these are alternatives: a service is gated one way. Only the first
 two put the framework in the request path, so only they enforce `access.allowedGroups` (empty = any
@@ -95,7 +95,7 @@ There is no default. An entry with a port must name its model, so nothing goes u
 An entry with no port is `native`, since nobody connects to it. Bundled apps state their own.
 
 The model also decides whether a route appears at all. `forwardAuth` is the one model where the service
-can authenticate *nobody* on its own, so it is routed only while a forward-auth provider is active â
+can authenticate *nobody* on its own, so it is routed only while a forward-auth provider is active:
 without one it stays on localhost instead of going up unguarded. The rest carry their own login and route
 regardless.
 
@@ -117,8 +117,8 @@ backend. Each takes a missing-file policy: regenerate, leave absent, or generate
 in as a named placeholder so it never reaches the store. Rotation is deliberate: remove the value and restart
 its generator. OIDC clients rotate with `oidc-rotate` instead, which keeps the old secret until the new one exists.
 
-Which policy a secret wants follows from what it protects. A value the host can re-apply at will â an API
-key a reconciler pushes back into its app â may regenerate whenever it goes missing. A value that encrypts
+Which policy a secret wants follows from what it protects. A value the host can re-apply at will (an API
+key a reconciler pushes back into its app) may regenerate whenever it goes missing. A value that encrypts
 data at rest may not: a fresh key orphans the data it was meant to open. Those set `generateOnce` to the
 path of the data they protect, and if the key is gone while that data is still there, the secret is left
 **absent** with a log line saying why. Restore the key rather than letting a rebuild manufacture a new one.

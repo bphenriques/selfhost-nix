@@ -39,6 +39,7 @@ pkgs.testers.runNixOSTest {
     let
       port = toString nodes.machine.selfhost.services.kavita.port;
       api = "http://127.0.0.1:${port}/api";
+      backup = pkgs.lib.getExe nodes.machine.selfhost.services.kavita.backup.package;
     in
     ''
       import json
@@ -95,8 +96,10 @@ pkgs.testers.runNixOSTest {
               " \"UPDATE AspNetUsers SET IdentityProvider = 1, EmailConfirmed = 1, UserName = 'kid', NormalizedUserName = 'KID' WHERE Email = 'kid@test.local'\""
           )
           oidc = {
-              "providerName": "Login with SSO", "defaultRoles": ["Login", "Download"], "ageRating": -1, "identityProvider": 1,
-              "admins": [], "users": {"kid": {"ageRating": 8, "includeUnrated": False, "libraries": ["Books"]}},
+              "providerName": "Login with SSO", "defaultRoles": ["Login", "Download"], "identityProvider": 1, "admins": [],
+              # What default.nix derives from one Teen-limited user scoped to Books: new accounts fail closed.
+              "newAccount": {"ageRating": 8, "includeUnrated": False, "libraries": []},
+              "users": {"kid": {"ageRating": 8, "includeUnrated": False, "libraries": ["Books"]}},
           }
           machine.succeed(
               f"jq --argjson oidc '{json.dumps(oidc)}' '.oidc = $oidc' /run/kavita-moved.json > /run/kavita-oidc.json"
@@ -104,11 +107,18 @@ pkgs.testers.runNixOSTest {
               " && systemctl daemon-reload && systemctl reset-failed kavita-configure.service"
               " && systemctl restart kavita-configure.service"
           )
+          defaults = api("/Settings")["oidcConfig"]
+          assert defaults["defaultAgeRestriction"] == 8 and defaults["defaultLibraries"] == [], defaults
+          assert defaults["defaultIncludeUnknowns"] is False, defaults
           kid = next(u for u in api("/Users") if u["username"] == "kid")
           assert kid["ageRestriction"] == {"ageRating": 8, "includeUnknowns": False}, kid
           assert [l["name"] for l in kid["libraries"]] == ["Books"], kid
           assert sorted(r for r in kid["roles"] if r != "Pleb") == ["Download", "Login"], kid
           machine.succeed("systemctl restart kavita-configure.service")
           machine.succeed("journalctl -u kavita-configure.service | grep -q 'kid up to date'")
+
+      with subtest("the backup hook copies the database"):
+          machine.succeed("mkdir /tmp/out && OUTPUT_DIR=/tmp/out ${backup}")
+          machine.succeed("sqlite3 /tmp/out/kavita.db 'SELECT count(*) FROM AspNetUsers'")
     '';
 }

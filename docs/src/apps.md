@@ -66,9 +66,9 @@ selfhost.users.alice.services.kavita = {
 };
 ```
 
-A new account starts with every library and no limit, until the reconcile next runs: sign in once as that
-user, then `systemctl restart kavita-configure`. Admins always see everything. With no libraries declared,
-accounts keep the libraries set in Kavita.
+A new account fails closed: once any user is limited, it starts as strict as the strictest one, until the
+reconcile next runs (sign in once, then `systemctl restart kavita-configure`). Admins always see everything.
+With no libraries declared, accounts keep the libraries set in Kavita.
 
 A library's name is its identity. Its type, folders and file types are reconciled, and everything else,
 including the metadata provider (Kavita's first choice for the type at creation), keeps what Kavita holds.
@@ -103,6 +103,8 @@ registers two ports where other apps register one.
 `settings` is RomM's `config.yml`, linked in from the store, so RomM reports it read-only and its own
 config editor refuses to save. Netplay is the exception: its TURN password is generated at boot, so the
 file renders at boot too.
+
+It needs `selfhost-nix.overlays.romm` in `nixpkgs.overlays`, a fix nixpkgs has not taken yet.
 
 ## coturn
 

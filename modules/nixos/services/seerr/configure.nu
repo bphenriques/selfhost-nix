@@ -16,7 +16,7 @@ def send [method: string, path: string, body: any, --anonymous] {
     post => (http post (api $path) $body --headers $h --content-type application/json --full --allow-errors)
     put => (http put (api $path) $body --headers $h --content-type application/json --full --allow-errors)
   }
-  if $r.status >= 300 { error make {msg: $"($method | str upcase) ($path): ($r.status) ($r.body | to json -r)"} }
+  if $r.status >= 300 { error make {msg: $"($method | str uppercase) ($path): ($r.status) ($r.body | to json -r)"} }
   $r.body
 }
 

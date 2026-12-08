@@ -163,5 +163,6 @@ in
   filebrowser-quantum-oidc-eval = runEval ./filebrowser-quantum-oidc.nix;
   paperless-eval = runEval ./paperless-eval.nix;
   kavita-eval = runEval ./kavita-eval.nix;
+  release-eval = runEval ./release.nix;
   api-contract-check = import ./api-contract-check.nix { pkgs = pkgs'; };
 }
