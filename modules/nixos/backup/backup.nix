@@ -48,7 +48,7 @@ let
 
   tomlFormat = pkgs.formats.toml { };
 
-  servicesWithBackup = lib.filterAttrs (_: svc: svc.backup.package != null) selfhostCfg.services;
+  servicesWithBackup = lib.filterAttrs (_: svc: svc.backup.enable) selfhostCfg.services;
 
   activeTargets = lib.filterAttrs (_: t: t.enable) cfg.targets;
 
@@ -353,7 +353,13 @@ in
           }
           {
             assertion = orphanServices == [ ];
-            message = "Services declare a backup.package but no target includes them (never backed up): ${toString orphanServices}";
+            message = "Services declare a backup.package but no target includes them (never backed up): ${toString orphanServices}. List them in a target, or set backup.enable = false.";
+          }
+          {
+            assertion = lib.all (svc: svc.backup.package != null) (lib.attrValues servicesWithBackup);
+            message = "Services set backup.enable without a backup.package: ${
+              toString (lib.attrNames (lib.filterAttrs (_: svc: svc.backup.package == null) servicesWithBackup))
+            }";
           }
           {
             assertion = doublePruned == [ ];

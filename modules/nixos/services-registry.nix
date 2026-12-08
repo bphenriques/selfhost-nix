@@ -137,6 +137,13 @@ let
 
         # Pre-backup hook (consumed by backup.nix)
         backup = {
+          enable = lib.mkOption {
+            type = lib.types.bool;
+            default = config.backup.package != null;
+            defaultText = lib.literalExpression "backup.package != null";
+            description = "Whether a backup target runs this service's hook; false leaves the app out of backups.";
+          };
+
           package = lib.mkOption {
             type = lib.types.nullOr lib.types.package;
             default = null;

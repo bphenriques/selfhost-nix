@@ -23,7 +23,8 @@ You enable the upstream `services.<name>` and wire the values and secret files i
   publishing credential for notifications. The first two **default to their concern**: enable monitoring
   globally and every service opts in (a tile follows having a route). Notify does not, since most
   services have nothing to send: one publishes once it has a topic.
-- `backup.package`: a pre-backup hook a target picks up.
+- `backup.package`: a pre-backup hook a target picks up. An app's hook must be in a target unless
+  `backup.enable = false` leaves it out.
 
 That split holds for services you register. It does **not** hold for bundled apps (`selfhost.apps.<name>`)
 or for the providers a concern brings with it: Traefik, Prometheus, Pocket ID, tinyauth, ntfy and the SMB

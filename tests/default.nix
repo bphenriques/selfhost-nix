@@ -164,5 +164,6 @@ in
   paperless-eval = runEval ./paperless-eval.nix;
   kavita-eval = runEval ./kavita-eval.nix;
   release-eval = runEval ./release.nix;
+  backup-enable-eval = runEval ./backup-enable.nix;
   api-contract-check = import ./api-contract-check.nix { pkgs = pkgs'; };
 }
