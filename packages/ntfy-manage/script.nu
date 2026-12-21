@@ -9,7 +9,6 @@ def require_root [] {
 
 def topic_names [] { $cfg.topics | columns }
 def private_topics [] { $cfg.topics | transpose name spec | where {|t| not $t.spec.public } | get name }
-def public_topics [] { $cfg.topics | transpose name spec | where {|t| $t.spec.public } | get name }
 def publisher_names [] { $cfg.publishers | columns }
 
 # Names Nix owns. A reader taking one of these would be adopted by the next reconcile, which rewrites
@@ -98,9 +97,17 @@ def "main provision" [] {
     }
   }
 
-  # Only public topics get an anonymous grant. A private topic is declared by omission, which is what
-  # makes flipping `public` back off a revocation rather than a no-op.
-  for topic in (public_topics) { $access = ($access | append $"everyone:($topic):ro") }
+  # Only public or anonymously writable topics get an anonymous grant. Anything else is declared by
+  # omission, which is what makes flipping either flag back off a revocation rather than a no-op.
+  for t in ($cfg.topics | transpose name spec) {
+    let perm = match [$t.spec.public $t.spec.anonymousPublish] {
+      [true true] => "rw"
+      [true false] => "ro"
+      [false true] => "wo"
+      _ => null
+    }
+    if $perm != null { $access = ($access | append $"everyone:($t.name):($perm)") }
+  }
 
   report_orphan_tokens $token_files
 
@@ -153,7 +160,11 @@ def "main status" [] {
   let known = (all_users | get name)
   print "Topics"
   print ($cfg.topics | transpose topic spec | each {|t|
-    {topic: $t.topic, read: (if $t.spec.public { "anyone" } else { "readers only" })}
+    {
+      topic: $t.topic
+      read: (if $t.spec.public { "anyone" } else { "readers only" })
+      write: (if $t.spec.anonymousPublish { "anyone" } else { "publishers only" })
+    }
   } | table --width 200)
 
   print "\nPublishers (Nix, reconciled every start)"

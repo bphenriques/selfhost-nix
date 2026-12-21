@@ -43,14 +43,14 @@ let
     lib.attrNames localPublishers
   );
   unusedTopics = lib.subtractLists (lib.unique (lib.concatMap (p: p.topics) (lib.attrValues allPublishers))) (
-    lib.attrNames topics
+    lib.attrNames (lib.filterAttrs (_: t: !t.anonymousPublish) topics)
   );
 
   configFile = pkgs.writeText "ntfy-manage-config.json" (
     builtins.toJSON {
       adminPasswordFile = cfg.runtimeSecrets.ntfy-admin-password.path;
       publishers = allPublishers;
-      topics = lib.mapAttrs (_: t: { inherit (t) public; }) topics;
+      topics = lib.mapAttrs (_: t: { inherit (t) public anonymousPublish; }) topics;
       inherit authEnvFile tokenDir;
     }
   );

@@ -68,7 +68,12 @@ in
           options.public = lib.mkOption {
             type = lib.types.bool;
             default = false;
-            description = "Whether the topic can be *read* without authentication (grants `everyone ro`). Publishing always needs a per-service token, so this decides who can see the messages, not who can send them.";
+            description = "Whether the topic can be *read* without authentication (grants `everyone ro`). Who can send is `anonymousPublish`.";
+          };
+          options.anonymousPublish = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+            description = "Whether anyone can publish to the topic without a token (grants `everyone wo`, or `rw` with `public`).";
           };
         }
       );

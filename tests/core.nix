@@ -11,6 +11,8 @@ pkgs.testers.runNixOSTest {
       notify.topics.probes.public = false;
       notify.topics.alerts.public = false;
       notify.topics.announce.public = true;
+      # No publisher writes here; anonymous publishing alone keeps it from being an unused topic.
+      notify.topics.inbox.anonymousPublish = true;
 
       # A publisher that runs on another host: provisioned here, its token carried across by hand. Two
       # topics, because this host cannot read the other one's config to learn where it routes failures.
@@ -95,6 +97,7 @@ pkgs.testers.runNixOSTest {
     # Public means anonymous read; private means no grant at all, which is what deny-all then denies.
     assert "read-only access to topic announce" in acl, acl
     assert "read-only access to topic probes" not in acl, acl
+    assert "write-only access to topic inbox" in acl, acl
 
     provisioned = machine.succeed(
         "sqlite3 /var/lib/ntfy-sh/user.db 'select count(*) from user_access where provisioned = 1'"
@@ -117,6 +120,9 @@ pkgs.testers.runNixOSTest {
     # ntfy reconciles the DB before it listens, and the unit counts as started before either.
     machine.wait_for_open_port(2586)
     machine.succeed("ntfy access phone")
+
+    machine.succeed("ntfy publish http://127.0.0.1:2586/inbox hello")
+    machine.fail("ntfy publish http://127.0.0.1:2586/probes hello")
 
     # Nix owns these names; taking one would be silently overwritten by the next reconcile.
     machine.fail("ntfy-manage reader add probe")
