@@ -29,11 +29,11 @@ Example:
 
 For more info check the [docs](https://bphenriques.github.io/selfhost-nix), including the set of [bundled services](https://bphenriques.github.io/selfhost-nix/apps.html) via `selfhost.apps.<name>.enable`.
 
-I created to support my own [homelab](https://github.com/bphenriques/dotfiles) and learn more about self-hosting. It is open by design and if this project intrigues and interests you let me know!
+I created it to support my own [homelab](https://github.com/bphenriques/dotfiles) and learn more about self-hosting. It is open by design and if this project intrigues and interests you let me know!
 
 
 > [!NOTE]
-> For a more different yet mature approach, consider [`nix-podman-stacks`](https://github.com/Tarow/nix-podman-stacks).
+> For a mature alternative with a different approach, consider [`nix-podman-stacks`](https://github.com/Tarow/nix-podman-stacks).
 
 ## Versions
 

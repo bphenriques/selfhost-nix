@@ -305,12 +305,12 @@ in
           };
           path = [ pkgs.wireguard-tools ];
           script = ''
-            if [ ! -f "${serverKeyFile}" ]; then
+            if [ ! -s "${serverKeyFile}" ]; then
               echo "Generating Wireguard key..."
               (umask 077; wg genkey > ${serverKeyFile})
             fi
             # Derived from the private key, so regenerate whenever it is missing, not only alongside it.
-            if [ ! -f "${serverPubKeyFile}" ]; then
+            if [ ! -s "${serverPubKeyFile}" ]; then
               wg pubkey < ${serverKeyFile} > ${serverPubKeyFile}
             fi
             echo "Wireguard key ready."

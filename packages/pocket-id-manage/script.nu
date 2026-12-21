@@ -1,5 +1,6 @@
 #!/usr/bin/env nu
 const PAGINATION_LIMIT = 100 # selfhost scale; Pocket-ID won't exceed 100 users/groups/clients
+const MANAGED = [{ key: "managed-by", value: "nix" }]
 
 let base_url = $env.POCKET_ID_URL
 let api_key = open $env.POCKET_ID_API_KEY_FILE | str trim
@@ -105,7 +106,7 @@ def "main provision-users" [] {
       lastName: $u.lastName
       displayName: ([$u.firstName, $u.lastName] | where { $in != "" } | str join " ")
       isAdmin: $u.isAdmin
-      customClaims: [{ key: "managed-by", value: "nix" }]
+      disabled: false # re-enables a user declared again
     }
 
     let found = $existing_users | where username == $u.username | get 0?
@@ -128,8 +129,22 @@ def "main provision-users" [] {
     let gr = http put $"($base_url)/api/users/($user_id)/user-groups" { userGroupIds: $group_ids } --headers $headers --content-type application/json --full --allow-errors
     if $gr.status != 200 { error make { msg: $"Failed to set groups for ($u.username): ($gr.status) - ($gr.body)" } }
 
+    # Its own endpoint: the user body ignores claims. Marks the user as ours, so dropping it later disables it.
+    let cr = http put $"($base_url)/api/custom-claims/user/($user_id)" $MANAGED --headers $headers --content-type application/json --full --allow-errors
+    if $cr.status != 200 { error make { msg: $"Failed to mark ($u.username) as managed: ($cr.status) - ($cr.body)" } }
+
     { username: $u.username, id: $user_id }
   }
+  # Declared before and dropped since: disabled, not deleted, so passkeys survive a re-add. Users made in the UI carry no claim.
+  let declared = $config.users | get username
+  let dropped = $existing_users | where { |u| ($u.username not-in $declared) and ($u.customClaims | any { |c| $c.key == "managed-by" and $c.value == "nix" }) and (not $u.disabled) }
+  for u in $dropped {
+    let body = { username: $u.username, email: $u.email, emailVerified: $u.emailVerified, firstName: $u.firstName, lastName: ($u.lastName | default ""), displayName: $u.displayName, isAdmin: $u.isAdmin, disabled: true }
+    let r = http put $"($base_url)/api/users/($u.id)" $body --headers $headers --content-type application/json --full --allow-errors
+    if $r.status != 200 { error make { msg: $"Failed to disable ($u.username): ($r.status) - ($r.body)" } }
+    print $"  Disabled user no longer declared: ($u.username)"
+  }
+
   # username to Pocket-ID id, a debugging aid nothing reads; 0644 since it holds no secret.
   let users_file = $"($credentials_dir)/oidc-users.json"
   let users_tmp = $"($users_file).tmp"

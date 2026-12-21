@@ -168,6 +168,7 @@ let
       description = "Homelab backup verification: ${name}";
       after = [
         "network-online.target"
+        "homelab-backup-${name}.service"
       ]
       ++ lib.optional (notifyCfg.provisioningUnit != null) notifyCfg.provisioningUnit;
       wants = [

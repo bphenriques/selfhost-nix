@@ -49,6 +49,7 @@ in
           name = lib.mkOption {
             type = lib.types.str;
             default = name;
+            readOnly = true; # the provisioner also files credentials and prunes by it, keyed by the service
             description = "Display name of the OIDC client in the provider";
           };
 

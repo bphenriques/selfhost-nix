@@ -136,6 +136,10 @@ let
   # pocket-id (and other secret consumers) depend on this; it must not depend on any OIDC creds.
   mainServiceExists = cfg.runtimeSecrets != { };
   mainServiceDep = lib.optional mainServiceExists "homelab-runtime-secrets.service";
+  generate = ''
+    set -euo pipefail
+    ${lib.concatStringsSep "\n" (lib.mapAttrsToList mkSecretScript cfg.runtimeSecrets)}
+  '';
 
   # Order a secret/template's consumer units behind whatever renders it.
   mkConsumerDeps =
@@ -156,7 +160,7 @@ let
   secretSubmodule = { name, ... }: {
     options = {
       bytes = lib.mkOption {
-        type = lib.types.int;
+        type = lib.types.ints.positive;
         default = 32;
         description = "Random bytes (hex-encoded; file is 2x chars).";
       };
@@ -192,7 +196,7 @@ let
         description = "Unix group; defaults to owner's primary group.";
       };
       mode = lib.mkOption {
-        type = lib.types.str;
+        type = lib.types.strMatching "[0-7]{3,4}";
         default = "0400";
         description = "File mode (octal) of the secret file.";
       };
@@ -233,7 +237,7 @@ let
         description = "Unix group; defaults to owner's primary group.";
       };
       mode = lib.mkOption {
-        type = lib.types.str;
+        type = lib.types.strMatching "[0-7]{3,4}";
         default = "0400";
         description = "File mode (octal) of the rendered file.";
       };
@@ -446,10 +450,10 @@ in
             serviceConfig = hardening // {
               ReadWritePaths = [ secretsDir ];
             };
-            script = ''
-              set -euo pipefail
-              ${lib.concatStringsSep "\n" (lib.mapAttrsToList mkSecretScript cfg.runtimeSecrets)}
-            '';
+            script = generate;
+            # A deploy reruns it in place: a stop would propagate to every unit that requires it.
+            reloadIfChanged = true;
+            reload = generate;
           };
         })
       ]

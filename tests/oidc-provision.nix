@@ -6,6 +6,12 @@ pkgs.testers.runNixOSTest {
   nodes.machine = {
     imports = [ common ];
     selfhost = {
+      users.dana = {
+        email = "dana@test.local";
+        firstName = "Dana";
+        lastName = "Doe";
+        groups = [ ];
+      };
       mail = {
         host = "smtp.test.local";
         from = "admin@test.local";
@@ -63,6 +69,31 @@ pkgs.testers.runNixOSTest {
     assert "probe" in names, f"the declared client was deleted: {names}"
     machine.fail("test -e /var/lib/homelab-oidc/renamed-away")
     machine.succeed("test -s /var/lib/homelab-oidc/probe/secret")
+
+    with subtest("a user dropped from Nix is disabled; one made in the UI is left alone"):
+        users_api = f"curl -fsS http://127.0.0.1:8094/api/users -H 'X-API-KEY: {key}' -H 'Content-Type: application/json'"
+
+        def users():
+            return {u["username"]: u for u in json.loads(machine.succeed(users_api))["data"]}
+
+        def make(name):
+            body = json.dumps({"username": name, "firstName": name, "displayName": name, "email": f"{name}@test.local"})
+            return json.loads(machine.succeed(f"{users_api} -X POST -d '{body}'"))["id"]
+
+        dana = users()["dana"]
+        assert {"key": "managed-by", "value": "nix"} in [{k: c[k] for k in ("key", "value")} for c in dana["customClaims"]], dana
+        # As Nix would have left a user it provisioned before the user was dropped from its config.
+        gone = make("gone")
+        machine.succeed(f"curl -fsS http://127.0.0.1:8094/api/custom-claims/user/{gone} -X PUT -H 'X-API-KEY: {key}' -H 'Content-Type: application/json' -d '[{{\"key\":\"managed-by\",\"value\":\"nix\"}}]'")
+        make("guest")
+
+        machine.succeed("systemctl reset-failed pocket-id-provision-base.service && systemctl restart pocket-id-provision-base.service")
+        machine.wait_for_unit("pocket-id-provision-base.service")
+
+        after = users()
+        assert after["gone"]["disabled"] is True, after["gone"]
+        assert after["guest"]["disabled"] is False, after["guest"]
+        assert after["dana"]["disabled"] is False, after["dana"]
 
     def consumer_pid():
         return machine.succeed("systemctl show probe-consumer.service -p MainPID --value").strip()
