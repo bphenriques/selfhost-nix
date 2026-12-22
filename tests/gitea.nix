@@ -11,17 +11,6 @@ pkgs.testers.runNixOSTest {
       environment.systemPackages = [ pkgs.sqlite ]; # reads the OIDC source's stored config
 
       selfhost = {
-
-        # Pocket-ID needs mail configured; nothing is actually sent in this test.
-        mail = {
-          host = "smtp.test.local";
-          port = 587;
-          from = "admin@test.local";
-          user = "admin@test.local";
-          tls = "starttls";
-          passwordFile = builtins.toFile "smtp-pw" "dummy";
-        };
-
         auth.oidc.pocket-id.enable = true;
         apps.gitea.enable = true;
 

@@ -24,12 +24,6 @@ let
       before = keysOf (bareConfig { services.${svc}.enable = true; }) svc opt;
       after = keysOf (evalConfig {
         selfhost = {
-          mail = {
-            host = "s";
-            from = "a@t.l";
-            user = "u";
-            passwordFile = "/run/s";
-          };
           auth.oidc.pocket-id.enable = true;
           apps.${app}.enable = true;
         };

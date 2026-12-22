@@ -87,7 +87,6 @@ in
         lib.mapAttrsToList (_: client: client.systemd.dependentServices) derivedClients
       );
       hasProvisionUnits = options.selfhost.auth.oidc.systemd.clientProvisionUnitPrefix.isDefined;
-      invitedUsers = lib.attrNames (lib.filterAttrs (_: u: u.auth.oidc.inviteByEmail) enabledUsers);
       # Only OIDC users need a dotted domain, so placeholders like `guest@localhost` stay legal elsewhere.
       badEmails = lib.attrNames (
         lib.filterAttrs (_: u: builtins.match "[^@[:space:]]+@[^@[:space:]]+\\.[^@[:space:]]+" u.email == null) enabledUsers
@@ -98,10 +97,6 @@ in
         {
           assertion = badEmails == [ ];
           message = "OIDC users whose email the provider will reject, because the domain has no dot: ${toString badEmails}. A create failure aborts provisioning for every other user in the same run, so this is caught here. Use a reserved placeholder domain such as local.invalid.";
-        }
-        {
-          assertion = invitedUsers == [ ] || selfhostCfg.mail.active;
-          message = "Users ask for an emailed OIDC enrolment link but selfhost.mail is unset: ${toString invitedUsers}. Configure selfhost.mail, or leave auth.oidc.inviteByEmail off and mint the link with `pocket-id one-time-access-token <user>`.";
         }
         {
           assertion = hasProvisionUnits || allDependentServices == [ ];

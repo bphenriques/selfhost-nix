@@ -6,14 +6,6 @@ pkgs.testers.runNixOSTest {
   nodes.machine = {
     imports = [ common ];
     selfhost = {
-      mail = {
-        host = "smtp.test.local";
-        port = 587;
-        from = "admin@test.local";
-        user = "admin@test.local";
-        tls = "starttls";
-        passwordFile = builtins.toFile "smtp-pw" "dummy";
-      };
       auth.oidc.pocket-id.enable = true;
       apps.open-webui.enable = true;
     };

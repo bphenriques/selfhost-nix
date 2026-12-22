@@ -1,4 +1,4 @@
-# Standalone FileBrowser Quantum, with the per-user scope model it lacks. Traps in README.md.
+# FileBrowser Quantum base module, with the per-user scope model it lacks; selfhost.nix wires it in. Traps in README.md.
 {
   config,
   lib,

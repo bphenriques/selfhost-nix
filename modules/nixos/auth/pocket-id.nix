@@ -13,7 +13,6 @@ let
 
   # Local rather than on `auth.oidc.provider`: how an implementation authenticates to itself is not the contract.
   apiKeyFile = cfg.runtimeSecrets.pocket-id-api-key.path;
-  smtpCfg = config.selfhost.mail;
 
   baseServiceName = "pocket-id-provision-base";
 
@@ -28,7 +27,6 @@ let
           isAdmin
           groups
           ;
-        inherit (u.auth.oidc) inviteByEmail;
       }) (lib.filterAttrs (_: u: u.auth.oidc.enable) cfg.users);
       # Every group a policy may name: a group the provider never heard of fails client provisioning at boot.
       groups = map (name: { inherit name; }) (selfhostLib.knownGroups cfg);
@@ -149,17 +147,7 @@ in
         EMAIL_VERIFICATION_ENABLED = false;
         EMAIL_ONE_TIME_ACCESS_AS_ADMIN_ENABLED = true;
         EMAIL_ONE_TIME_ACCESS_AS_UNAUTHENTICATED_ENABLED = false;
-      }
-      # SMTP is optional: `pocket-id one-time-access-token <user>` mints enrolment links without it.
-      // lib.optionalAttrs smtpCfg.active {
-        SMTP_HOST = smtpCfg.host;
-        SMTP_PORT = toString smtpCfg.port;
-        SMTP_FROM = smtpCfg.from;
-        SMTP_USER = smtpCfg.user;
-        SMTP_TLS = smtpCfg.tls;
       };
-      # LoadCredential, so the consumer's mail secret stays root-owned instead of handed to pocket-id.
-      credentials = lib.mkIf smtpCfg.active { SMTP_PASSWORD = smtpCfg.passwordFile; };
     };
 
     # Credentials base dir (persistent); 0755 so services can traverse to their own 0750 client subdirs.

@@ -65,6 +65,12 @@ let
             apiKeyFile = stub;
           };
           bentopdf.enable = true;
+          cleanuparr.enable = true;
+          coturn = {
+            enable = true;
+            advertisedAddresses = [ "192.168.1.10" ];
+          };
+          couchdb.enable = true;
           desec = {
             enable = true;
             tokenFile = stub;
@@ -75,12 +81,25 @@ let
           homepage.enable = true;
           immich.enable = true;
           jellyfin.enable = true;
+          kavita.enable = true;
           miniflux.enable = true;
           open-webui.enable = true;
+          paperless.enable = true;
           prowlarr.enable = true;
           radarr.enable = true;
           radicale.enable = true;
           romm.enable = true;
+          seerr = {
+            enable = true;
+            radarr = {
+              rootFolder = "/srv/movies";
+              qualityProfile = "Any";
+            };
+            sonarr = {
+              rootFolder = "/srv/tv";
+              qualityProfile = "Any";
+            };
+          };
           sonarr.enable = true;
           transmission.enable = true;
           wireguard = {

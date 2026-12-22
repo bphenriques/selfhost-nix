@@ -28,7 +28,7 @@ Opinionated NixOS modules for a single-admin selfhost. The model is in [README.m
 - Per-user config mirrors the registry: `selfhost.users.<name>.services.<service>`, for apps and consumer-registered services alike. `selfhost.apps.<name>` has no per-user surface. A concern's per-user opt-in mirrors the concern (`selfhost.users.*.auth.oidc`).
 - `extraConfig` (per-user and per-service) is never read by the framework. A field it needs becomes a real option.
 - Extend the service registry with `submoduleWith` (it carries `specialArgs`).
-- An app is curated: `enable` brings the app and all its wiring, with no flag for half. An app with a framework-free use gets a standalone base module under `services.<name>`, exported via `nixosModules.<name>` (`filebrowser-quantum`).
+- An app is curated: `enable` brings the app and all its wiring, with no flag for half.
 - Compose defaults from concerns. Register entries with `mkDefault`. A cross-cutting toggle defaults to whether its concern is active. An app states facts (`access.model`) and lets the registry compose.
 - Don't own deployment specifics. Never re-assert a nixpkgs default or hard-set a database or storage path. Use `mkDefault` and read the effective value back (`config.services.<x>.…`). State the framework itself manages (keydirs, htpasswd, runtime secrets) is set directly.
 - Presentation is the consumer's. A shared builder never sets `integrations.homepage.group` or ordering, not even with `mkDefault`.

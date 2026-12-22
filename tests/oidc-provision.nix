@@ -12,12 +12,6 @@ pkgs.testers.runNixOSTest {
         lastName = "Doe";
         groups = [ ];
       };
-      mail = {
-        host = "smtp.test.local";
-        from = "admin@test.local";
-        user = "admin@test.local";
-        passwordFile = builtins.toFile "smtp-pw" "dummy";
-      };
       auth.oidc.pocket-id.enable = true;
       # A registered service with no app behind it: enough to declare one OIDC client.
       services.probe = {

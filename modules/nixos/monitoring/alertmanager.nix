@@ -36,7 +36,6 @@ in
       healthcheck.path = "/-/healthy";
       access.model = "forwardAuth"; # Alertmanager authenticates nobody
       access.allowedGroups = lib.mkDefault [ cfg.groups.admin ];
-      integrations.homepage.group = "Admin";
       # Alerting is its whole job, so it opts into the consumer's fallback topic. notify.nix asserts one exists.
       integrations.notify = {
         enable = true;

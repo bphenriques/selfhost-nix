@@ -42,7 +42,6 @@ in
         # The unit below sets PROWLARR__AUTH__METHOD=External, so Prowlarr serves no login of its own.
         access.model = "forwardAuth";
         access.allowedGroups = lib.mkDefault [ cfg.groups.admin ];
-        integrations.homepage.group = lib.mkDefault "Admin";
         # No queue here (an indexer manager imports nothing): health is the whole signal.
         integrations.monitoring = {
           exporters."exportarr-prowlarr" = {

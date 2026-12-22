@@ -9,6 +9,7 @@ pkgs.testers.runNixOSTest {
     environment.systemPackages = [
       pkgs.curl
       pkgs.jq
+      pkgs.sqlite
     ];
 
     systemd.tmpfiles.rules = [
@@ -52,6 +53,7 @@ pkgs.testers.runNixOSTest {
       port = toString nodes.machine.selfhost.services.bazarr.port;
       api = "http://127.0.0.1:${port}/api";
       exporterPort = toString nodes.machine.selfhost.apps.bazarr.exporterPort;
+      backup = pkgs.lib.getExe nodes.machine.selfhost.services.bazarr.backup.package;
     in
     ''
       import json
@@ -114,5 +116,9 @@ pkgs.testers.runNixOSTest {
 
       machine.wait_for_unit("prometheus-exportarr-bazarr-exporter.service")
       machine.wait_until_succeeds("curl -sf http://127.0.0.1:${exporterPort}/metrics | grep '^bazarr_' >/dev/null", timeout=60)
+
+      # A consistent copy of the live database, not a cp that can catch a half-written page.
+      machine.succeed("mkdir /tmp/out && OUTPUT_DIR=/tmp/out ${backup}")
+      machine.succeed("sqlite3 /tmp/out/bazarr.db 'PRAGMA integrity_check' | grep -qx ok")
     '';
 }

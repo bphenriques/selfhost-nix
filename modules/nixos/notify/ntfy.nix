@@ -114,7 +114,6 @@ in
         port = lib.mkDefault 2586;
         healthcheck.path = "/v1/health";
         access.model = "native"; # token auth; apps cannot pass a forward-auth gateway
-        integrations.homepage.group = lib.mkDefault "Admin";
       };
 
       notify.url = serviceCfg.url;

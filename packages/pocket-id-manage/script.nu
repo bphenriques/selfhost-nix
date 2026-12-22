@@ -26,14 +26,6 @@ def get_all [resource: string] {
   $r.body.data
 }
 
-def send_invite [user_id: string, email: string] {
-  let r = http post $"($base_url)/api/users/($user_id)/one-time-access-email" "{}" --headers $headers --content-type application/json --full --allow-errors
-  if $r.status == 204 {
-    print $"Sent invite email to ($email)"
-  } else {
-    error make {msg: $"Failed to send invite email to ($email): ($r.status) - ($r.body)"}
-  }
-}
 
 def write_credential [path: string, content: string, group: string] {
   let tmp = $"($path).tmp"
@@ -118,11 +110,7 @@ def "main provision-users" [] {
       let r = http post $"($base_url)/api/users" $body --headers $headers --content-type application/json --full --allow-errors
       if $r.status != 201 { error make { msg: $"Failed to create user ($u.username): ($r.status) - ($r.body)" } }
       print $"  Created user: ($u.username)"
-      if ($u.inviteByEmail? | default false) {
-        send_invite $r.body.id $u.email
-      } else {
-        print $"  Enrol with: pocket-id one-time-access-token ($u.username)"
-      }
+      print $"  Enrol with: pocket-id one-time-access-token ($u.username)"
       $r.body.id
     }
 

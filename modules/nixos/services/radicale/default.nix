@@ -112,7 +112,6 @@ in
       access.allowedGroups = lib.mkDefault [ config.selfhost.groups.admin ];
       # Only the gateway can enforce allowedGroups, so the web route rides it.
       access.model = "forwardAuth";
-      integrations.homepage.group = lib.mkDefault "Admin";
       healthcheck.path = "/.web/";
       healthcheck.probeModule = "http_any"; # Radicale requires htpasswd auth on all endpoints; 401 confirms it is up
 

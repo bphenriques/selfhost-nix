@@ -14,14 +14,6 @@ pkgs.testers.runNixOSTest {
       hello
     ];
     selfhost = {
-      mail = {
-        host = "smtp.test.local";
-        port = 587;
-        from = "admin@test.local";
-        user = "admin@test.local";
-        tls = "starttls";
-        passwordFile = builtins.toFile "smtp-pw" "dummy";
-      };
       auth.oidc.pocket-id.enable = true;
       auth.forwardAuth.tinyauth.enable = true;
       ingress = {

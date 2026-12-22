@@ -256,7 +256,6 @@ in
         healthcheck.path = "/-/healthy";
         access.model = "forwardAuth"; # Prometheus authenticates nobody
         access.allowedGroups = lib.mkDefault [ cfg.groups.admin ];
-        integrations.homepage.group = "Admin";
         integrations.monitoring = {
           # mkDefault: a second definition of the job would duplicate it, so a consumer can only replace the whole job.
           scrapeConfigs = lib.mkDefault [
