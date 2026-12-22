@@ -202,7 +202,8 @@ in
 
     systemd.services.gitea-configure = {
       description = "Gitea setup (admin, users, service-account keys)";
-      wantedBy = [ "gitea.service" ];
+      # A switch only restarts running units, so a stopped reconcile would never pick up its fix.
+      wantedBy = [ "multi-user.target" ];
       after = [ "gitea.service" ];
       requires = [ "gitea.service" ];
       partOf = [ "gitea.service" ];

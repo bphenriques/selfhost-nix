@@ -124,7 +124,8 @@ in
 
     systemd.services.couchdb-configure = {
       description = "Reconcile CouchDB users and databases from selfhost users";
-      wantedBy = [ "couchdb.service" ];
+      # A switch only restarts running units, so a stopped reconcile would never pick up its fix.
+      wantedBy = [ "multi-user.target" ];
       after = [ "couchdb.service" ];
       requires = [ "couchdb.service" ];
       partOf = [ "couchdb.service" ];

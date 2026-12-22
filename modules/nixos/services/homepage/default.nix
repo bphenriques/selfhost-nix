@@ -24,5 +24,7 @@ in
       allowedHosts = serviceCfg.publicHost;
       services = lib.mapAttrsToList (group: tiles: { ${group} = tiles; }) config.selfhost.dashboards.generatedTiles;
     };
+    # Next.js binds 0.0.0.0 otherwise, and nixpkgs only sets PORT.
+    systemd.services.homepage-dashboard.environment.HOSTNAME = serviceCfg.host;
   };
 }

@@ -3,7 +3,9 @@
   options.integrations.homepage = lib.mkOption {
     type = lib.types.submodule {
       options = {
-        enable = lib.mkEnableOption "homepage entry for this service";
+        enable = lib.mkEnableOption "homepage entry for this service" // {
+          defaultText = lib.literalMD "true for an `external` entry, `ingress.enable` for a service";
+        };
 
         group = lib.mkOption {
           type = lib.types.str;

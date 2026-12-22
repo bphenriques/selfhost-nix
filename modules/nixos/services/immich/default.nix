@@ -1,4 +1,4 @@
-# First-party Immich app. See the Immich docs chapter for the model.
+# First-party Immich app. Traps in README.md.
 {
   config,
   lib,
@@ -123,7 +123,8 @@ in
 
     systemd.services.immich-configure = {
       description = "Reconcile Immich accounts and external libraries";
-      wantedBy = [ "immich-server.service" ];
+      # A switch only restarts running units, so a stopped reconcile would never pick up its fix.
+      wantedBy = [ "multi-user.target" ];
       after = [ "immich-server.service" ];
       requires = [ "immich-server.service" ];
       partOf = [ "immich-server.service" ];

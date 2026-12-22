@@ -7,7 +7,6 @@
 let
   serviceConfig = config;
   credentialsBaseDir = "/var/lib/homelab-oidc"; # persistent; see auth/oidc.nix for the rationale
-  mkPlaceholder = field: "@HOMELAB_OIDC_${name}_${field}@";
 in
 {
   options.access.oidc = lib.mkOption {
@@ -21,13 +20,6 @@ in
               readOnly = true;
               description = "Path to the file containing the client ID";
             };
-
-            placeholder = lib.mkOption {
-              type = lib.types.str;
-              default = mkPlaceholder "ID";
-              readOnly = true;
-              description = "Stable stand-in for the client ID in config the framework does not render. Substitute it yourself from `id.file`.";
-            };
           };
 
           secret = {
@@ -36,13 +28,6 @@ in
               default = "${credentialsBaseDir}/${name}/secret";
               readOnly = true;
               description = "Path to the file containing the client secret";
-            };
-
-            placeholder = lib.mkOption {
-              type = lib.types.str;
-              default = mkPlaceholder "SECRET";
-              readOnly = true;
-              description = "Stable opaque stand-in for the client secret, substituted by the consumer. See `id.placeholder`.";
             };
           };
 

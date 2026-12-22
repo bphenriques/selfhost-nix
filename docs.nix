@@ -1,5 +1,4 @@
-# selfhost docs site (GitHub Pages): the mdBook in docs/ (prose chapters in docs/src/), with the
-# generated `selfhost.*` options reference injected over the placeholder at build time.
+# selfhost docs site (GitHub Pages): the README, the operations chapter and the generated options reference.
 { pkgs, self }:
 let
   inherit (pkgs) lib;
@@ -32,6 +31,7 @@ let
 in
 pkgs.runCommand "selfhost-docs" { nativeBuildInputs = [ pkgs.mdbook ]; } ''
   cp -r --no-preserve=mode ${./docs} book
+  cp ${./README.md} book/src/introduction.md
   { echo "# Options reference"; echo; cat ${optionsDoc.optionsCommonMark}; } > book/src/options.md
   mdbook build book -d $out
 ''

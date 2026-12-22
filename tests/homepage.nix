@@ -20,7 +20,10 @@ let
       external.nas = {
         displayName = "NAS";
         url = "http://nas.lan";
-        integrations.homepage.group = "Admin";
+        integrations.homepage = {
+          group = "Admin";
+          settings.widget.type = "truenas";
+        };
       };
     };
   };
@@ -32,4 +35,8 @@ in
 assert lib.assertMsg (builtins.elem "Foo" (namesIn "Media")) "Foo missing from Media group";
 assert lib.assertMsg (builtins.elem "NAS" (namesIn "Admin")) "external NAS missing from Admin group";
 assert lib.assertMsg (!builtins.elem "Bar" allNames) "Bar opted out but still appears";
+# An external tile used to drop its settings while a service tile kept them.
+assert lib.assertMsg (
+  (builtins.head tiles.Admin).NAS.widget.type or null == "truenas"
+) "external NAS lost its integrations.homepage.settings";
 pkgs.runCommand "selfhost-homepage-eval" { } "touch $out"

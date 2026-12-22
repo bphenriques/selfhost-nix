@@ -28,7 +28,8 @@ let
     }
     // lib.optionalAttrs (entry.integrations.homepage.icon != null) {
       inherit (entry.integrations.homepage) icon;
-    };
+    }
+    // entry.integrations.homepage.settings;
   };
 
   groupOf = x: x.integrations.homepage.group;

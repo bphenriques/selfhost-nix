@@ -1,6 +1,7 @@
 # First-party Seerr app on nixpkgs' `services.seerr`, set up and reconciled by configure.nu.
 {
   config,
+  options,
   lib,
   pkgs,
   ...
@@ -10,57 +11,43 @@ let
   app = cfg.apps.seerr;
   serviceCfg = cfg.services.seerr;
   seerrCfg = config.services.seerr;
-  selfhostLib = import ../../lib.nix { inherit lib; };
   notify = serviceCfg.integrations.notify;
 
   seerrUsers = lib.filterAttrs (_: u: u.services.seerr.enable) cfg.users;
-  localArrs = lib.filter (name: app.${name} != null && cfg.apps.${name}.enable) [
+  localArrs = lib.filter (name: cfg.apps.${name}.enable) [
     "radarr"
     "sonarr"
   ];
 
   arrModule =
-    name: displayName: fallbackPort: extra:
-    lib.types.submodule [
-      (selfhostLib.arrLink cfg "Seerr" name displayName fallbackPort)
-      {
-        options = {
-          rootFolder = lib.mkOption {
-            type = lib.types.str;
-            description = "${displayName} root folder new requests go to.";
-          };
-          qualityProfile = lib.mkOption {
-            type = lib.types.str;
-            description = "${displayName} quality profile new requests use, by name.";
-          };
-          externalUrl = lib.mkOption {
-            type = lib.types.nullOr lib.types.str;
-            default = if cfg.apps.${name}.enable then cfg.services.${name}.publicUrl else null;
-            defaultText = lib.literalMD "the local ${displayName}'s public URL when `apps.${name}.enable`";
-            description = "${displayName} URL Seerr links to, or null for none.";
-          };
-        }
-        // extra;
-      }
-    ];
+    displayName:
+    lib.types.submodule {
+      options = {
+        rootFolder = lib.mkOption {
+          type = lib.types.str;
+          description = "${displayName} root folder new requests go to.";
+        };
+        qualityProfile = lib.mkOption {
+          type = lib.types.str;
+          description = "${displayName} quality profile new requests use, by name.";
+        };
+      };
+    };
 
   arrConfig =
-    displayName: link:
-    if link == null then
-      null
-    else
+    name: displayName:
+    if cfg.apps.${name}.enable then
       {
         name = displayName;
-        hostname = link.host;
-        inherit (link)
-          port
-          rootFolder
-          qualityProfile
-          ;
-        baseUrl = lib.removeSuffix "/" link.baseUrl;
-        externalUrl = if link.externalUrl == null then "" else link.externalUrl;
+        hostname = cfg.services.${name}.host;
+        inherit (cfg.services.${name}) port;
+        inherit (app.${name}) rootFolder qualityProfile;
+        baseUrl = "";
+        externalUrl = cfg.services.${name}.publicUrl;
       }
-      // lib.optionalAttrs (link ? minimumAvailability) { inherit (link) minimumAvailability; };
+      // lib.optionalAttrs (name == "radarr") { minimumAvailability = "released"; }
+    else
+      null;
 
   configFile = pkgs.writeText "seerr-config.json" (
     builtins.toJSON {
@@ -69,8 +56,8 @@ let
         hostname = cfg.services.jellyfin.host;
         inherit (cfg.services.jellyfin) port;
       };
-      radarr = arrConfig "Radarr" app.radarr;
-      sonarr = arrConfig "Sonarr" app.sonarr;
+      radarr = arrConfig "radarr" "Radarr";
+      sonarr = arrConfig "sonarr" "Sonarr";
       users = lib.mapAttrsToList (_: u: {
         inherit (u) username;
         inherit (u.services.seerr.permissions) autoApprove advancedRequests viewRecentlyAdded;
@@ -95,46 +82,40 @@ in
     enable = lib.mkEnableOption "the first-party Seerr app (media requests, signing in through the local Jellyfin)";
 
     radarr = lib.mkOption {
-      type = lib.types.nullOr (
-        arrModule "radarr" "Radarr" 7878 {
-          minimumAvailability = lib.mkOption {
-            type = lib.types.enum [
-              "announced"
-              "inCinemas"
-              "released"
-            ];
-            default = "released";
-            description = "When a requested movie counts as available to search for.";
-          };
-        }
-      );
-      default = if cfg.apps.radarr.enable then { } else null;
-      defaultText = lib.literalMD "the local Radarr when `apps.radarr.enable`, else null";
-      description = "Radarr that movie requests go to. Null = Seerr takes no movie requests.";
+      type = arrModule "Radarr";
+      description = "Where movie requests go on the local Radarr. Required when `apps.radarr.enable`.";
     };
 
     sonarr = lib.mkOption {
-      type = lib.types.nullOr (arrModule "sonarr" "Sonarr" 8989 { });
-      default = if cfg.apps.sonarr.enable then { } else null;
-      defaultText = lib.literalMD "the local Sonarr when `apps.sonarr.enable`, else null";
-      description = "Sonarr that series requests go to. Null = Seerr takes no series requests.";
+      type = arrModule "Sonarr";
+      description = "Where series requests go on the local Sonarr. Required when `apps.sonarr.enable`.";
     };
   };
 
   config = lib.mkIf app.enable {
-    assertions = [
-      {
-        assertion = cfg.apps.jellyfin.enable;
-        message = "selfhost.apps.seerr signs in through the local Jellyfin: enable selfhost.apps.jellyfin.";
-      }
-      {
-        # Seerr has no OIDC, so people sign in with their Jellyfin password.
-        assertion = lib.all (u: u.services.jellyfin.enable && u.services.jellyfin.passwordFile != null) (
-          lib.attrValues seerrUsers
-        );
-        message = "Seerr users sign in with their Jellyfin password: give each a services.jellyfin account with a passwordFile.";
-      }
-    ];
+    assertions =
+      map
+        (name: {
+          assertion = options.selfhost.apps.seerr.${name}.isDefined -> cfg.apps.${name}.enable;
+          message = "selfhost.apps.seerr.${name} is set but selfhost.apps.${name} is off, so Seerr would ignore it.";
+        })
+        [
+          "radarr"
+          "sonarr"
+        ]
+      ++ [
+        {
+          assertion = cfg.apps.jellyfin.enable;
+          message = "selfhost.apps.seerr signs in through the local Jellyfin: enable selfhost.apps.jellyfin.";
+        }
+        {
+          # Seerr has no OIDC, so people sign in with their Jellyfin password.
+          assertion = lib.all (u: u.services.jellyfin.enable && u.services.jellyfin.passwordFile != null) (
+            lib.attrValues seerrUsers
+          );
+          message = "Seerr users sign in with their Jellyfin password: give each a services.jellyfin account with a passwordFile.";
+        }
+      ];
 
     selfhost = {
       services.seerr = {
@@ -198,7 +179,7 @@ in
           "${name}.service"
           "${name}-configure.service"
         ]) localArrs;
-        notifyUnit = lib.optional (notify.enable && cfg.notify.provisioningUnit != null) cfg.notify.provisioningUnit;
+        notifyUnits = lib.optionals notify.enable cfg.notify.provisioningUnits;
       in
       {
         description = "Reconcile Seerr setup, arr servers, notifications and users";
@@ -209,8 +190,8 @@ in
           "jellyfin-configure.service"
         ]
         ++ arrUnits
-        ++ notifyUnit;
-        wants = arrUnits ++ notifyUnit;
+        ++ notifyUnits;
+        wants = arrUnits ++ notifyUnits;
         requires = [ "seerr.service" ];
         partOf = [
           "seerr.service"
@@ -233,8 +214,8 @@ in
             "api-key:${cfg.runtimeSecrets.seerr-api-key.path}"
             "jellyfin-admin-password:${cfg.runtimeSecrets.jellyfin-admin-password.path}"
           ]
-          ++ lib.optional (app.radarr != null) "radarr-api-key:${app.radarr.apiKeyFile}"
-          ++ lib.optional (app.sonarr != null) "sonarr-api-key:${app.sonarr.apiKeyFile}"
+          ++ lib.optional cfg.apps.radarr.enable "radarr-api-key:${cfg.apps.radarr.apiKeyFile}"
+          ++ lib.optional cfg.apps.sonarr.enable "sonarr-api-key:${cfg.apps.sonarr.apiKeyFile}"
           ++ lib.optional notify.enable "ntfy-token:${notify.tokenFile}";
           RemainAfterExit = true;
           TimeoutStartSec = 600;

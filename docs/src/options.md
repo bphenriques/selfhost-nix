@@ -1,4 +1,3 @@
 # Options reference
 
-Generated from the module declarations by `nix build .#docs`. Run that, or see the published site,
-for the full `selfhost.*` reference. (This placeholder is what `mdbook serve docs` shows locally.)
+Generated from the module declarations by `nix build .#docs`.

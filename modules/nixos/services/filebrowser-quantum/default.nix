@@ -1,4 +1,4 @@
-# Standalone FileBrowser Quantum; the model is in its docs chapter.
+# Standalone FileBrowser Quantum, with the per-user scope model it lacks. Traps in README.md.
 {
   config,
   lib,
@@ -324,7 +324,8 @@ in
     # Reconciles against the running server: the CLI can only seed password accounts. Dropped users are deleted.
     systemd.services.filebrowser-quantum-configure = {
       description = "Reconcile FileBrowser Quantum users";
-      wantedBy = [ "filebrowser-quantum.service" ];
+      # A switch only restarts running units, so a stopped reconcile would never pick up its fix.
+      wantedBy = [ "multi-user.target" ];
       after = [ "filebrowser-quantum.service" ];
       requires = [ "filebrowser-quantum.service" ];
       partOf = [ "filebrowser-quantum.service" ];

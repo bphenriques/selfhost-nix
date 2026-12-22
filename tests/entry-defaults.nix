@@ -6,7 +6,7 @@ let
   cfg = evalConfig {
     selfhost = {
       monitoring.enable = true;
-      # No HTTP backend at all: the case concepts.md invites for a UDP daemon.
+      # No HTTP backend at all: the case of a UDP daemon.
       services.udp-daemon.systemdServices = [ "udp-daemon" ];
       # Owns a socket.
       services.owner = {

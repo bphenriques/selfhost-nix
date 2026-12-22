@@ -27,6 +27,40 @@ let
   configFile = pkgs.writeText "romm-config.yml" rendered;
 
   declarative = app.settings != { };
+
+  # Drop once nixpkgs' romm (5.4.1 still wraps rqscheduler) uses `rq cron`, runs the `scans` queue with --with-scheduler and ships croniter.
+  package = pkgs.romm.overrideAttrs (
+    finalAttrs: prevAttrs: {
+      passthru = prevAttrs.passthru // {
+        pythonEnv = prevAttrs.passthru.pythonEnv.override (old: {
+          extraLibs = old.extraLibs ++ [ old.python.pkgs.croniter ];
+        });
+      };
+
+      postInstall =
+        let
+          inherit (finalAttrs.passthru) pythonEnv;
+          backend = "$out/share/romm/backend";
+        in
+        (prevAttrs.postInstall or "")
+        + ''
+          rm $out/bin/romm-scheduler $out/bin/romm-worker
+
+          makeWrapper ${pythonEnv}/bin/rq $out/bin/romm-scheduler \
+            --chdir ${backend} \
+            --set PYTHONPATH ${backend} \
+            --prefix PATH : ${lib.makeBinPath [ pkgs.p7zip ]} \
+            --add-flags "cron --path ${backend} --connection-class handler.redis_handler.RomMRedis tasks.cron_config"
+
+          # `scans` goes last on the one worker, so a long scan never jumps the short jobs; --with-scheduler releases delayed ones.
+          makeWrapper ${pythonEnv}/bin/rq $out/bin/romm-worker \
+            --chdir ${backend} \
+            --set PYTHONPATH ${backend} \
+            --prefix PATH : ${lib.makeBinPath [ pkgs.p7zip ]} \
+            --add-flags "worker --path ${backend} --worker-class handler.rq_worker.RomMWorker --connection-class handler.redis_handler.RomMRedis --with-scheduler high default low scans"
+        '';
+    }
+  );
   # A config carrying a generated password cannot sit in the world-readable store, so it renders at boot.
   secretBearing = lib.any (placeholder: lib.hasInfix placeholder rendered) (lib.attrValues cfg.runtimePlaceholder);
   configPath = if secretBearing then cfg.runtimeTemplates."romm-config.yml".path else "${configFile}";
@@ -141,6 +175,7 @@ in
 
     services.romm = {
       enable = true;
+      package = lib.mkDefault package;
       nginx.virtualHost = lib.mkDefault serviceCfg.publicHost;
       extraEnvironment = {
         # The vhost is plain HTTP behind the gateway, so upstream would derive both of these wrong from it.

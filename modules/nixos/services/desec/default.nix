@@ -1,4 +1,4 @@
-# deSEC dynamic DNS for a WireGuard endpoint on a changing IP (see the apps chapter). Not for exposing services.
+# deSEC dynamic DNS for a WireGuard endpoint on a changing IP. Not for exposing services.
 {
   config,
   lib,

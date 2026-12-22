@@ -149,10 +149,8 @@ in
         "cleanuparr.service"
       ]
       ++ lib.concatMap arrUnits (lib.attrNames arrs)
-      ++ lib.optional (notifyEnabled && cfg.notify.provisioningUnit != null) cfg.notify.provisioningUnit;
-      wants =
-        lib.concatMap arrUnits (lib.attrNames arrs)
-        ++ lib.optional (notifyEnabled && cfg.notify.provisioningUnit != null) cfg.notify.provisioningUnit;
+      ++ lib.optionals notifyEnabled cfg.notify.provisioningUnits;
+      wants = lib.concatMap arrUnits (lib.attrNames arrs) ++ lib.optionals notifyEnabled cfg.notify.provisioningUnits;
       requires = [ "cleanuparr.service" ];
       partOf = [ "cleanuparr.service" ];
       restartTriggers = [

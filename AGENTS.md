@@ -1,6 +1,6 @@
 # Agent Instructions
 
-Opinionated NixOS modules for a single-admin selfhost. Architecture is in [README.md](./README.md) and the docs. This file is the rules.
+Opinionated NixOS modules for a single-admin selfhost. The model is in [README.md](./README.md). This file is the rules.
 
 ## Code style
 
@@ -20,7 +20,7 @@ Opinionated NixOS modules for a single-admin selfhost. Architecture is in [READM
 
 ## Contracts & providers
 
-- A swappable concern is an interface (`selfhost.<concern>`, what consumers read) plus an implementation (`selfhost.<concern>.<impl>.enable`, which sets the interface). At most one implementation active. The model is in `docs/src/concepts.md`. Keep it in sync, don't restate it in headers.
+- A swappable concern is an interface (`selfhost.<concern>`, what consumers read) plus an implementation (`selfhost.<concern>.<impl>.enable`, which sets the interface). At most one implementation active.
 - Split a concern only when a second implementation exists. Until then it is a subsystem, where the tool is the contract (`monitoring`, `backup`, `storage.smb`).
 - Register HTTP services via `selfhost.services.<name>` and every local socket via `selfhost.internal.listeningPorts`.
 - A new provider or subsystem is a file under `modules/nixos/`, imported in `default.nix`. On-disk state is prefixed `homelab-`.
@@ -37,7 +37,7 @@ Opinionated NixOS modules for a single-admin selfhost. Architecture is in [READM
 
 ## Options
 
-- One-line `description` on every option. Detail goes in a docs chapter.
+- One-line `description` on every option. A trap it cannot carry goes in the module's `README.md`.
 - `defaultText` whenever a `default` references other config.
 - Defining a nixpkgs `attrsOf` option discards its `default`. Before setting a key, check upstream's default and restate what you'd drop, with a comment. `tests/upstream-defaults.nix` enforces this.
 - Don't wrap nixpkgs settings in `selfhost.*` options. Set `mkDefault` and let the consumer override upstream. Exceptions: the framework's own surface, or a group of sibling knobs tuned together.
@@ -62,9 +62,9 @@ Opinionated NixOS modules for a single-admin selfhost. Architecture is in [READM
 
 ## Docs
 
-- `nix build .#docs` builds the mdBook in `docs/`. Chapters in `docs/src/`, ordered by `SUMMARY.md`. `docs.nix` injects the options reference. Preview with `mdbook serve docs`.
-- Chapters explain a subsystem's model, never its options.
-- Update the chapter in the same change as the behaviour.
+- The options reference is the documentation. `nix build .#docs` renders it with the README and `docs/src/operations.md`.
+- Prose holds only runbooks and traps, never what an option or the code already says. One module's go in a `README.md` beside it, cross-cutting ones in `docs/src/operations.md`.
+- Update the note in the same change as the behaviour.
 - Every ```nix block in the README and `docs/src/` is evaluated by `docs-<page>-eval`. Fence a fragment that cannot stand alone as ```nix,ignore.
 
 ## CLIs (`packages/`)

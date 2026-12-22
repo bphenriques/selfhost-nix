@@ -26,22 +26,15 @@ let
     in
     import (builtins.toFile "doc-example-${toString i}.nix" body);
 
-  # What the examples assume exists: an OIDC provider, the people they name, and the secrets they read.
-  fixture =
-    { lib, ... }:
-    {
-      options.sops.secrets = lib.mkOption {
-        type = lib.types.attrsOf (lib.types.submodule { options.path = lib.mkOption { default = "/run/secrets/stub"; }; });
-        default = { };
-      };
-      config.sops.secrets = lib.genAttrs [ "samba/alice-password" "samba/machine-backup-password" ] (_: { });
-      config.selfhost.auth.oidc.pocket-id.enable = true;
-      config.selfhost.users = lib.genAttrs [ "alice" "bob" "teenager" ] (name: {
-        email = "${name}@test.local";
-        firstName = name;
-        lastName = "Example";
-      });
+  # What the examples assume exists: an OIDC provider and a person.
+  fixture = {
+    selfhost.auth.oidc.pocket-id.enable = true;
+    selfhost.users.alice = {
+      email = "alice@test.local";
+      firstName = "alice";
+      lastName = "Example";
     };
+  };
 
   mkCheck =
     name: file:

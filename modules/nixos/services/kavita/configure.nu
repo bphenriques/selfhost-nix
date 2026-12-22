@@ -95,16 +95,13 @@ def apply_settings [library_ids: list<int>, headers: record] {
   mut desired = $current | merge {hostName: $config.hostName, allowStatCollection: false}
   let oidc = $config.oidc
   if $oidc != null {
-    # New OIDC accounts start with these; existing ones are reconciled below.
-    let new = $oidc.newAccount
+    # New OIDC accounts start with these. Their age restriction stays Kavita's to set.
     $desired = $desired | merge {oidcConfig: ($current.oidcConfig? | default {} | merge {
       providerName: $oidc.providerName
       provisionAccounts: true
       syncUserSettings: false
       defaultRoles: $oidc.defaultRoles
-      defaultLibraries: (if $new.libraries == null { $library_ids } else { [] })
-      defaultAgeRestriction: $new.ageRating
-      defaultIncludeUnknowns: $new.includeUnrated
+      defaultLibraries: $library_ids
     })}
   }
   if $desired == $current {
@@ -115,33 +112,14 @@ def apply_settings [library_ids: list<int>, headers: record] {
   print "Settings updated"
 }
 
-# Admins get every library from Kavita. Others get their (or a new account's) libraries, else every declared one.
-def reconcile_accounts [library_map: record, headers: record] {
+# Roles follow the admin group. Libraries and age restriction are set per account in Kavita and sent back unchanged.
+def reconcile_accounts [headers: record] {
   let oidc = $config.oidc
   if $oidc == null { return }
   for user in (http get $"($base_url)/api/Users" --headers $headers | where identityProvider == $oidc.identityProvider) {
-    let admin = $user.username in $oidc.admins
-    let declared = $oidc.users | get -o $user.username | default $oidc.newAccount
-    # Kavita forces admins to no age limit, so theirs is left as it is.
-    let age = if $admin { $user.ageRestriction | select ageRating includeUnknowns } else {
-      {ageRating: $declared.ageRating, includeUnknowns: $declared.includeUnrated}
-    }
-    let roles = if $admin { ["Admin"] } else { $oidc.defaultRoles }
-    let held = $user.libraries | each {|l| $l.id } | sort
-    let libraries = if $admin or ($library_map | is-empty) {
-      $held
-    } else if $declared.libraries? != null {
-      $declared.libraries | each {|name| $library_map | get $name } | sort
-    } else {
-      $library_map | values | sort
-    }
+    let roles = if $user.username in $oidc.admins { ["Admin"] } else { $oidc.defaultRoles }
     # Kavita adds the hidden Pleb role to every non-admin it updates.
-    let current = {
-      roles: ($user.roles | where $it != "Pleb" | sort)
-      libraries: $held
-      age: ($user.ageRestriction | select ageRating includeUnknowns)
-    }
-    if $current == {roles: ($roles | sort), libraries: $libraries, age: $age} {
+    if ($user.roles | where $it != "Pleb" | sort) == ($roles | sort) {
       print $"($user.username) up to date"
       continue
     }
@@ -150,8 +128,8 @@ def reconcile_accounts [library_map: record, headers: record] {
       username: $user.username
       email: ($user.email? | default "")
       roles: $roles
-      libraries: $libraries
-      ageRestriction: $age
+      libraries: ($user.libraries | each {|l| $l.id })
+      ageRestriction: ($user.ageRestriction | select ageRating includeUnknowns)
       identityProvider: $user.identityProvider
     } $headers | ignore
     print $"Updated ($user.username): ($roles | str join ', ')"
@@ -164,10 +142,10 @@ def main [] {
   let headers = login
   ensure_libraries $headers
   let declared = $config.libraries | each {|l| $l.name }
-  let library_map = http get $"($base_url)/api/Library/libraries" --headers $headers
+  let library_ids = http get $"($base_url)/api/Library/libraries" --headers $headers
     | where name in $declared
-    | reduce --fold {} {|l, acc| $acc | insert $l.name $l.id }
-  apply_settings ($library_map | values) $headers
-  reconcile_accounts $library_map $headers
+    | each {|l| $l.id }
+  apply_settings $library_ids $headers
+  reconcile_accounts $headers
   print "Kavita configuration complete"
 }

@@ -1,4 +1,4 @@
-# First-party Jellyfin app. See the Jellyfin docs chapter for the model.
+# First-party Jellyfin app. Traps in README.md.
 {
   config,
   lib,
@@ -135,7 +135,7 @@ in
       example = {
         TonemappingAlgorithm = "bt2390";
       };
-      description = "EncodingOptions merged onto what Jellyfin holds. Never combine with `services.jellyfin.transcoding` (see the Jellyfin chapter).";
+      description = "EncodingOptions merged onto what Jellyfin holds. Never combine with `services.jellyfin.transcoding` (see its README).";
     };
 
     trickplay = lib.mkOption {

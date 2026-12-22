@@ -42,7 +42,6 @@
     ./services/kavita
     ./services/miniflux
     ./services/open-webui
-    ./services/papra
     ./services/paperless
     ./services/radicale
     ./services/romm

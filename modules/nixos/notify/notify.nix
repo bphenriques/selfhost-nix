@@ -92,10 +92,10 @@ in
       description = "Base URL of the notification endpoint, set by the active notify provider and consumed by send-notification (NOTIFY_URL). Left undefined until one is, which is what `active` reads.";
     };
 
-    provisioningUnit = lib.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      default = null;
-      description = "Systemd unit of the active provider that provisions publisher tokens; consumers that read a token via LoadCredential order `after` it. null = no provider, or a provider with no provisioning step.";
+    provisioningUnits = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      description = "Units of the active provider that provision publisher tokens; consumers that read a token via LoadCredential order `after` them. Empty without a provider, or for one with no provisioning step.";
     };
 
     # The seam backup and failure hooks share; producers with their own notifiers (Alertmanager, *arr) stay native.

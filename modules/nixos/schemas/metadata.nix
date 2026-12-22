@@ -4,7 +4,9 @@
     name = lib.mkOption {
       type = lib.types.str;
       default = name;
-      description = "Registry identifier (defaults to attribute name)";
+      defaultText = lib.literalMD "`<name>`";
+      readOnly = true;
+      description = "Registry identifier: the attribute name (read-only).";
     };
 
     displayName = lib.mkOption {

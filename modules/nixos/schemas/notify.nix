@@ -30,24 +30,10 @@ in
             description = "Notification topic this service/task publishes to (null = none). A task falls back to `notify.defaultTopic`, since the hook reporting its failure is the framework's own; a service names one when it has something to say.";
           };
 
-          # Topic is all a subscriber can mute, so split by urgency rather than by subsystem.
-          failureTopic = lib.mkOption {
-            type = lib.types.nullOr (lib.types.enum (lib.attrNames selfhostCfg.notify.topics));
-            default = config.topic;
-            defaultText = lib.literalMD "`topic`";
-            description = "Topic for task-failure notifications. Defaults to `topic`; point it somewhere louder to separate failures from routine summaries. The publisher is granted write on both.";
-          };
-
-          titlePrefix = lib.mkOption {
-            type = lib.types.str;
-            default = "";
-            description = "Prepended to failure-notification titles as `<prefix>: `. Set it when several hosts publish to one topic, where the unit name alone does not say which host failed.";
-          };
-
           tokenFile = lib.mkOption {
             type = lib.types.str;
             default = "${tokenDir}/${name}";
-            description = "Root-owned path to this publisher's access token. Non-root publishers receive it via `LoadCredential` (see the security chapter).";
+            description = "Root-owned path to this publisher's access token. Non-root publishers receive it via `LoadCredential`, so order them after `notify.provisioningUnits`.";
           };
         };
       }

@@ -1,4 +1,4 @@
-# Builder for Radarr/Sonarr: framework wiring plus an idempotent reconcile, no acquisition config (see the media chapter).
+# Builder for Radarr/Sonarr: framework wiring plus an idempotent reconcile. Indexers and quality profiles are acquisition, left to the consumer.
 {
   name,
   displayName,
@@ -324,10 +324,9 @@ in
         "${name}.service"
       ]
       ++ app.configureAfter
-      ++ lib.optional (notifyEnabled && cfg.notify.provisioningUnit != null) cfg.notify.provisioningUnit;
+      ++ lib.optionals notifyEnabled cfg.notify.provisioningUnits;
       requires = [ "${name}.service" ];
-      wants =
-        app.configureAfter ++ lib.optional (notifyEnabled && cfg.notify.provisioningUnit != null) cfg.notify.provisioningUnit;
+      wants = app.configureAfter ++ lib.optionals notifyEnabled cfg.notify.provisioningUnits;
       partOf = [ "${name}.service" ];
       restartTriggers = [
         configJson

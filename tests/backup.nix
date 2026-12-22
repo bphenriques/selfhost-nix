@@ -47,10 +47,6 @@ pkgs.testers.runNixOSTest {
               # The notify provider declares a hook for its runtime-only state, and a service declaring
               # one that no target includes is an assertion rather than a silent omission.
               services = [ "ntfy" ];
-              hooks.greet.package = pkgs.writeShellApplication {
-                name = "greet-hook";
-                text = ''echo "hook-output" > "$OUTPUT_DIR/greeting.txt"'';
-              };
             };
             # A second pipeline in the same repository: neither target may age the other's snapshots.
             # It does not prune, since only one target may prune a given repository.

@@ -20,8 +20,7 @@
     "get /api/Settings": [],
     "post /api/Settings": [
       "hostName", "allowStatCollection", "oidcConfig", "oidcConfig.providerName", "oidcConfig.provisionAccounts",
-      "oidcConfig.syncUserSettings", "oidcConfig.defaultRoles", "oidcConfig.defaultLibraries",
-      "oidcConfig.defaultAgeRestriction", "oidcConfig.defaultIncludeUnknowns"
+      "oidcConfig.syncUserSettings", "oidcConfig.defaultRoles", "oidcConfig.defaultLibraries"
     ],
     "get /api/Users": [],
     "post /api/Account/update": [
@@ -32,10 +31,6 @@
   "enums": {
     "LibraryType": { "Manga": 0, "Comic": 1, "Book": 2, "Image": 3, "LightNovel": 4, "ComicVine": 5 },
     "FileTypeGroup": { "Archive": 1, "Epub": 2, "Pdf": 3, "Images": 4 },
-    "AgeRating": {
-      "EarlyChildhood": 2, "Everyone": 3, "G": 4, "Everyone10Plus": 5, "PG": 6, "KidsToAdults": 7, "Teen": 8,
-      "Mature15Plus": 9, "Mature17Plus": 10, "Mature": 11, "R18Plus": 12, "AdultsOnly": 13, "X18Plus": 14, "NotApplicable": -1
-    },
     "IdentityProvider": { "OpenIdConnect": 1 }
   }
 }

@@ -85,8 +85,8 @@ in
     };
 
     systemd.services.alertmanager = {
-      after = lib.optional (cfg.notify.provisioningUnit != null) cfg.notify.provisioningUnit;
-      wants = lib.optional (cfg.notify.provisioningUnit != null) cfg.notify.provisioningUnit;
+      after = cfg.notify.provisioningUnits;
+      wants = cfg.notify.provisioningUnits;
       serviceConfig.LoadCredential = [ "notify-token:${alertmanagerCfg.integrations.notify.tokenFile}" ];
     };
   };

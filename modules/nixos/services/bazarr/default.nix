@@ -1,4 +1,4 @@
-# Bazarr app: framework wiring plus an idempotent reconcile, no acquisition config (see the media chapter).
+# Bazarr app: framework wiring plus an idempotent reconcile. Providers and their credentials are acquisition, left to `services.bazarr.settings`.
 {
   config,
   lib,
@@ -6,7 +6,6 @@
   ...
 }:
 let
-  selfhostLib = import ../../lib.nix { inherit lib; };
   cfg = config.selfhost;
   app = cfg.apps.bazarr;
   serviceCfg = cfg.services.bazarr;
@@ -15,30 +14,28 @@ let
 
   configure = pkgs.writers.writeNuBin "bazarr-configure" ./configure.nu;
 
+  linkedArrs = lib.filter (name: cfg.apps.${name}.enable) [
+    "sonarr"
+    "radarr"
+  ];
+
   arrSettings =
     name:
     let
-      arr = app.${name};
+      linked = cfg.apps.${name}.enable;
     in
     {
-      general."use_${name}" = arr != null;
+      general."use_${name}" = linked;
     }
-    // lib.optionalAttrs (arr != null) {
+    // lib.optionalAttrs linked {
       ${name} = {
-        ip = arr.host;
-        inherit (arr) port;
-        base_url = arr.baseUrl;
+        ip = cfg.services.${name}.host;
+        inherit (cfg.services.${name}) port;
+        base_url = "/";
         ssl = false;
-        apikey._secret = arr.apiKeyFile;
+        apikey._secret = cfg.apps.${name}.apiKeyFile;
       };
     };
-
-  localArrUnits = map (name: "${name}.service") (
-    lib.filter (name: app.${name} != null && cfg.apps.${name}.enable) [
-      "sonarr"
-      "radarr"
-    ]
-  );
 
   reconcileJson = pkgs.writeText "bazarr-config.json" (
     builtins.toJSON {
@@ -46,7 +43,6 @@ let
     }
   );
 
-  arrLinkModule = selfhostLib.arrLink cfg "Bazarr";
 in
 {
   options.selfhost.apps.bazarr = {
@@ -64,20 +60,6 @@ in
       default = cfg.runtimeSecrets.${apiKeySecret}.path;
       defaultText = lib.literalMD "the generated API-key secret path";
       description = "Path to Bazarr's generated API key.";
-    };
-
-    sonarr = lib.mkOption {
-      type = lib.types.nullOr (lib.types.submodule (arrLinkModule "sonarr" "Sonarr" 8989));
-      default = if cfg.apps.sonarr.enable then { } else null;
-      defaultText = lib.literalMD "the local Sonarr when `apps.sonarr.enable`, else null";
-      description = "Sonarr to pull the series library from. Null = Bazarr handles no TV.";
-    };
-
-    radarr = lib.mkOption {
-      type = lib.types.nullOr (lib.types.submodule (arrLinkModule "radarr" "Radarr" 7878));
-      default = if cfg.apps.radarr.enable then { } else null;
-      defaultText = lib.literalMD "the local Radarr when `apps.radarr.enable`, else null";
-      description = "Radarr to pull the movie library from. Null = Bazarr handles no movies.";
     };
 
     languageProfiles = lib.mkOption {
@@ -186,10 +168,10 @@ in
           after = [ "bazarr.service" ];
           package = pkgs.writeShellApplication {
             name = "backup-bazarr";
-            runtimeInputs = [ pkgs.coreutils ];
+            runtimeInputs = [ pkgs.sqlite ];
             # Subtitles live beside the media; only the profile/assignment state needs a snapshot.
             text = ''
-              cp "${config.services.bazarr.dataDir}/db/bazarr.db" "$OUTPUT_DIR/bazarr.db"
+              sqlite3 "${config.services.bazarr.dataDir}/db/bazarr.db" ".backup '$OUTPUT_DIR/bazarr.db'"
             '';
           };
         };
@@ -228,7 +210,7 @@ in
     };
 
     systemd.services.bazarr = {
-      after = [ "network-online.target" ] ++ localArrUnits;
+      after = [ "network-online.target" ] ++ map (name: "${name}.service") linkedArrs;
       wants = [ "network-online.target" ];
       serviceConfig = {
         Restart = "on-failure";

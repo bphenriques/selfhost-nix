@@ -16,9 +16,6 @@ let
   contract = lib.importJSON ./api-contract.json;
   inherit (contract) enums;
 
-  people = lib.filter (u: !u.isAdmin) (lib.attrValues cfg.users);
-  limited = lib.filter (u: u.services.kavita.ageRating != "NotApplicable") people;
-
   configFile = pkgs.writeText "kavita-config.json" (
     builtins.toJSON {
       hostName = serviceCfg.publicUrl;
@@ -32,27 +29,8 @@ let
           {
             providerName = "Login with ${oidcCfg.provider.displayName}";
             inherit (app) defaultRoles;
-            # A new account, or one with no framework user, fails closed: as strict as the strictest declared user.
-            newAccount = {
-              ageRating =
-                if limited == [ ] then
-                  enums.AgeRating.NotApplicable
-                else
-                  lib.foldl' lib.min 99 (map (u: enums.AgeRating.${u.services.kavita.ageRating}) limited);
-              includeUnrated = limited == [ ];
-              libraries = if lib.any (u: u.services.kavita.libraries != null) people then [ ] else null;
-            };
             identityProvider = enums.IdentityProvider.OpenIdConnect;
             admins = map (u: u.username) (lib.filter (u: u.isAdmin) (lib.attrValues cfg.users));
-            users = lib.listToAttrs (
-              map (
-                u:
-                lib.nameValuePair u.username {
-                  ageRating = enums.AgeRating.${u.services.kavita.ageRating};
-                  inherit (u.services.kavita) includeUnrated libraries;
-                }
-              ) (lib.attrValues cfg.users)
-            );
           }
         else
           null;
@@ -62,8 +40,6 @@ let
   kavita-configure = pkgs.writers.writeNuBin "kavita-configure" ./configure.nu;
 in
 {
-  imports = [ ./user.nix ];
-
   options.selfhost.apps.kavita = {
     enable = lib.mkEnableOption "the first-party Kavita app (comics, manga and books)";
 
@@ -119,17 +95,6 @@ in
   };
 
   config = lib.mkIf app.enable {
-    assertions = lib.mapAttrsToList (
-      name: u:
-      let
-        unknown = lib.subtractLists (map (l: l.name) app.libraries) u.services.kavita.libraries;
-      in
-      {
-        assertion = unknown == [ ];
-        message = "selfhost.users.${name}.services.kavita.libraries names undeclared libraries: ${toString unknown}";
-      }
-    ) (lib.filterAttrs (_: u: u.services.kavita.libraries != null) cfg.users);
-
     selfhost = {
       services.kavita = {
         displayName = lib.mkDefault "Kavita";

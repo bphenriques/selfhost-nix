@@ -125,7 +125,7 @@ let
             "native"
             "open"
           ];
-          description = "Who authenticates its users: `oidc`, `forwardAuth`, `native` or `open` (see the Authentication section of the concepts chapter). Required for an entry with a port.";
+          description = "Who authenticates its users: `oidc`, `forwardAuth`, `native` or `open` (`forwardAuth` is routed only while a forward-auth provider is active). Required for an entry with a port.";
         };
 
         # Access control policy (consumed by whichever auth mechanism is active). Empty = any authenticated user.

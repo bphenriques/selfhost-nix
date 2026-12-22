@@ -11,13 +11,6 @@ let
     {
       networking.nftables.enable = true; # WireGuard's access table
       selfhost = {
-        mail = {
-          host = "smtp.test.local";
-          from = "selfhost@test.local";
-          user = "selfhost";
-          passwordFile = stub;
-        };
-
         ingress = {
           traefik.enable = true;
           acme = {

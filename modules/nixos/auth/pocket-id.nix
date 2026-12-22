@@ -7,6 +7,7 @@
 }:
 let
   cfg = config.selfhost;
+  selfhostLib = import ../lib.nix { inherit lib; };
   serviceCfg = config.selfhost.services.pocket-id;
   oidcCfg = config.selfhost.auth.oidc;
 
@@ -18,7 +19,19 @@ let
 
   usersConfigFile = pkgs.writeText "oidc-provision-users-config.json" (
     builtins.toJSON {
-      inherit (oidcCfg.provisionConfig) users groups;
+      users = lib.mapAttrsToList (_: u: {
+        inherit (u)
+          username
+          email
+          firstName
+          lastName
+          isAdmin
+          groups
+          ;
+        inherit (u.auth.oidc) inviteByEmail;
+      }) (lib.filterAttrs (_: u: u.auth.oidc.enable) cfg.users);
+      # Every group a policy may name: a group the provider never heard of fails client provisioning at boot.
+      groups = map (name: { inherit name; }) (selfhostLib.knownGroups cfg);
       # The whole declared client set, so base provisioning can find what Pocket-ID holds that Nix no longer asks for.
       clients = lib.attrNames oidcCfg.clients;
     }
@@ -94,10 +107,7 @@ in
         signingAlgorithm = lib.mkDefault "RS256"; # what Pocket-ID generates; `pocket-id key-rotate --alg` changes it
       };
 
-      auth.oidc.systemd = {
-        baseProvisionUnit = "${baseServiceName}.service";
-        clientProvisionUnitPrefix = "pocket-id-provision-client-";
-      };
+      auth.oidc.systemd.clientProvisionUnitPrefix = "pocket-id-provision-client-";
 
       # A broken OIDC provision only shows at the next login, so failures alert (bounded by startLimitBurst).
       tasks.oidc-provision.systemdServices = [

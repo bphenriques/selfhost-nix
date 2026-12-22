@@ -9,6 +9,7 @@
     healthcheck = lib.mkOption {
       type = lib.types.bool;
       default = true;
+      defaultText = lib.literalMD "`ownsBackend`";
       description = "Whether to auto-generate a blackbox healthcheck probe for this service";
     };
 

@@ -25,7 +25,6 @@ let
     miniflux = { };
     open-webui = { };
     paperless = { };
-    papra = { };
     prowlarr = { };
     radarr = { };
     radicale = { };

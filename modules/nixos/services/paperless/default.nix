@@ -181,7 +181,8 @@ in
     # Runs with no accounts too, so the last one removed is retired.
     systemd.services.paperless-configure = {
       description = "Provision Paperless service accounts";
-      wantedBy = [ "paperless-web.service" ];
+      # A switch only restarts running units, so a stopped reconcile would never pick up its fix.
+      wantedBy = [ "multi-user.target" ];
       after = [ "paperless-web.service" ];
       requires = [ "paperless-web.service" ];
       partOf = [ "paperless-web.service" ];

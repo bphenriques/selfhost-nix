@@ -10,7 +10,6 @@ let
     (import nixpkgs {
       inherit (pkgs.stdenv.hostPlatform) system;
       config.allowUnfree = true;
-      overlays = [ self.overlays.romm ];
     }).extend
       self.overlays.default;
 
@@ -79,7 +78,6 @@ let
           boot.isContainer = true;
           system.stateVersion = "25.11";
           nixpkgs.config.allowUnfree = true;
-          nixpkgs.overlays = [ self.overlays.romm ];
           selfhost = {
             ingress.domain = nixpkgs.lib.mkDefault "test.local";
             users.admin = {
@@ -134,7 +132,6 @@ in
   vm-bazarr = runTest ./bazarr.nix;
   vm-cleanuparr = runTest ./cleanuparr.nix;
   vm-immich = runTest ./immich.nix;
-  vm-papra = runTest ./papra.nix;
   vm-paperless = runTest ./paperless.nix;
   vm-jellyfin = runTest ./jellyfin.nix;
   vm-kavita = runTest ./kavita.nix;
@@ -163,6 +160,7 @@ in
   filebrowser-quantum-oidc-eval = runEval ./filebrowser-quantum-oidc.nix;
   paperless-eval = runEval ./paperless-eval.nix;
   kavita-eval = runEval ./kavita-eval.nix;
+  seerr-eval = runEval ./seerr-eval.nix;
   release-eval = runEval ./release.nix;
   backup-enable-eval = runEval ./backup-enable.nix;
   api-contract-check = import ./api-contract-check.nix { pkgs = pkgs'; };

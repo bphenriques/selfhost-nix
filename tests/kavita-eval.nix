@@ -5,12 +5,6 @@ let
 
   cfg = evalConfig {
     selfhost = {
-      mail = {
-        host = "smtp.test.local";
-        from = "admin@test.local";
-        user = "admin@test.local";
-        passwordFile = builtins.toFile "smtp-pw" "dummy";
-      };
       auth.oidc.pocket-id.enable = true;
       apps.kavita.enable = true;
     };

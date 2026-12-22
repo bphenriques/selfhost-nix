@@ -52,12 +52,7 @@ let
 
   activeTargets = lib.filterAttrs (_: t: t.enable) cfg.targets;
 
-  resolveHooks =
-    t:
-    lib.genAttrs t.services (svcName: {
-      inherit (selfhostCfg.services.${svcName}.backup) package after;
-    })
-    // lib.mapAttrs (_: h: { inherit (h) package after; }) t.hooks;
+  resolveHooks = t: lib.genAttrs t.services (svcName: selfhostCfg.services.${svcName}.backup);
 
   mkRusticProfile =
     name: t:
@@ -139,12 +134,12 @@ let
         "network-online.target"
         "remote-fs.target"
       ]
-      ++ lib.optional (notifyCfg.provisioningUnit != null) notifyCfg.provisioningUnit
+      ++ notifyCfg.provisioningUnits
       ++ hookDeps;
       wants = [
         "network-online.target"
       ]
-      ++ lib.optional (notifyCfg.provisioningUnit != null) notifyCfg.provisioningUnit;
+      ++ notifyCfg.provisioningUnits;
       requires = hookDeps;
       # Hard mount, not the automount guard: BindReadOnlyPaths would capture an untriggered autofs path as empty.
       unitConfig.RequiresMountsFor = lib.attrValues t.bindings ++ lib.optional (lib.hasPrefix "/" t.repository) t.repository;
@@ -170,11 +165,11 @@ let
         "network-online.target"
         "homelab-backup-${name}.service"
       ]
-      ++ lib.optional (notifyCfg.provisioningUnit != null) notifyCfg.provisioningUnit;
+      ++ notifyCfg.provisioningUnits;
       wants = [
         "network-online.target"
       ]
-      ++ lib.optional (notifyCfg.provisioningUnit != null) notifyCfg.provisioningUnit;
+      ++ notifyCfg.provisioningUnits;
       unitConfig.RequiresMountsFor = lib.optional (lib.hasPrefix "/" t.repository) t.repository;
       environment = rusticManageEnv;
       serviceConfig = hardenedServiceConfig t // {
@@ -194,19 +189,6 @@ let
       };
     };
 
-  hookModule = lib.types.submodule {
-    options = {
-      package = lib.mkOption {
-        type = lib.types.package;
-        description = "Package providing a backup script. OUTPUT_DIR points to a fresh, empty directory for the hook's output.";
-      };
-      after = lib.mkOption {
-        type = lib.types.listOf lib.types.str;
-        default = [ ];
-        description = "Systemd units this hook must run after (e.g. the service whose data it snapshots).";
-      };
-    };
-  };
 in
 {
   options.selfhost.backup = {
@@ -219,7 +201,7 @@ in
 
     targets = lib.mkOption {
       default = { };
-      description = "Backup destinations, each an independent rustic pipeline. See the security chapter before sharing a repository.";
+      description = "Backup destinations, each an independent rustic pipeline. See the Operations chapter before sharing a repository.";
       type = lib.types.attrsOf (
         lib.types.submodule {
           options = {
@@ -285,11 +267,6 @@ in
               default = [ ];
               description = "Registry services whose backup hook to run for this target (must declare services.<name>.backup.package).";
             };
-            hooks = lib.mkOption {
-              type = lib.types.attrsOf hookModule;
-              default = { };
-              description = "Standalone pre-backup hooks not tied to a registry service (e.g. GitHub), run for this target.";
-            };
 
             prune = lib.mkOption {
               type = lib.types.bool;
@@ -326,12 +303,6 @@ in
             lib.concatMap (t: lib.attrNames t.bindings) (lib.attrValues activeTargets)
           );
 
-          nameCollisions = lib.concatLists (
-            lib.mapAttrsToList (
-              name: t: map (n: "${name}.${n}") (lib.intersectLists t.services (lib.attrNames t.hooks))
-            ) activeTargets
-          );
-
           referencedServices = lib.unique (lib.concatMap (t: t.services) (lib.attrValues activeTargets));
           orphanServices = lib.subtractLists referencedServices (lib.attrNames servicesWithBackup);
 
@@ -347,10 +318,6 @@ in
           {
             assertion = badBindingKeys == [ ];
             message = "Backup binding keys must be absolute paths outside the reserved /extras namespace: ${toString badBindingKeys}";
-          }
-          {
-            assertion = nameCollisions == [ ];
-            message = "Backup service and standalone hooks share a name (same extras dir): ${toString nameCollisions}";
           }
           {
             assertion = orphanServices == [ ];
@@ -371,9 +338,9 @@ in
       # A content-less target is allowed (e.g. a repo connectivity test) but usually a mistake.
       warnings =
         let
-          empty = lib.attrNames (lib.filterAttrs (_: t: t.bindings == { } && t.services == [ ] && t.hooks == { }) activeTargets);
+          empty = lib.attrNames (lib.filterAttrs (_: t: t.bindings == { } && t.services == [ ]) activeTargets);
         in
-        lib.optional (empty != [ ]) "Backup target(s) snapshot an empty tree (no bindings/services/hooks): ${toString empty}";
+        lib.optional (empty != [ ]) "Backup target(s) snapshot an empty tree (no bindings or services): ${toString empty}";
 
       # Manual restores and `rustic tag` run against the same generated profile as the timer.
       environment.systemPackages = [ pkgs.rustic ];

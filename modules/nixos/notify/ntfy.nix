@@ -17,13 +17,13 @@ let
   # Upstream's, so the backup hook reads whatever the server was told to use rather than guessing.
   authFile = config.services.ntfy-sh.settings.auth-file;
 
-  # A failure topic that differs from the summary one is a second grant, not a replacement.
+  # A task's failure topic that differs from the summary one is a second grant, not a replacement.
   publisherTopics =
     p:
     lib.unique (
       lib.filter (t: t != null) [
         p.integrations.notify.topic
-        p.integrations.notify.failureTopic
+        (p.integrations.notify.failureTopic or null)
       ]
     );
 
@@ -118,7 +118,7 @@ in
       };
 
       notify.url = serviceCfg.url;
-      notify.provisioningUnit = "ntfy-provision.service";
+      notify.provisioningUnits = [ "ntfy-provision.service" ];
 
       runtimeSecrets.ntfy-admin-password = {
         restartUnits = [ "ntfy-provision.service" ];

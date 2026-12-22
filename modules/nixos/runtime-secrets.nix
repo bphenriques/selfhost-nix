@@ -307,7 +307,7 @@ let
       name = "notify/${publisher}";
       path = p.integrations.notify.tokenFile;
       kind = "token";
-      unit = cfg.notify.provisioningUnit;
+      unit = lib.findFirst (_: true) null cfg.notify.provisioningUnits;
       expected = null;
     }) notifyPublishers;
 
@@ -365,6 +365,7 @@ in
     runtimePlaceholder = lib.mkOption {
       type = lib.types.attrsOf lib.types.str;
       default = secretPlaceholderMap;
+      defaultText = lib.literalMD "`<HOMELAB:secret:<name>:PLACEHOLDER>` per `runtimeSecrets` entry";
       readOnly = true;
       description = "Opaque placeholder string per declared runtime secret.";
     };
@@ -385,6 +386,7 @@ in
         }
       );
       default = oidcPlaceholderMap;
+      defaultText = lib.literalMD "an `id` and `secret` placeholder per `auth.oidc.clients` entry";
       readOnly = true;
       description = "Opaque placeholder pair per OIDC client.";
     };

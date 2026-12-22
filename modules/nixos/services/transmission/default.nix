@@ -61,8 +61,8 @@ in
 
     systemd.services.transmission = {
       # LoadCredential reads the token at unit start, so wait for the provider to provision it first.
-      after = lib.optional (notify.enable && notifyCfg.provisioningUnit != null) notifyCfg.provisioningUnit;
-      wants = lib.optional (notify.enable && notifyCfg.provisioningUnit != null) notifyCfg.provisioningUnit;
+      after = lib.optionals notify.enable notifyCfg.provisioningUnits;
+      wants = lib.optionals notify.enable notifyCfg.provisioningUnits;
       serviceConfig = {
         Restart = "on-failure";
         RestartSec = "10s";

@@ -6,7 +6,6 @@
 }:
 let
   selfhostCfg = config.selfhost;
-  selfhostLib = import ../lib.nix { inherit lib; };
   cfg = selfhostCfg.auth.oidc;
   # Persistent, since nothing re-derives them: a tmpfs would regenerate them every boot.
   credentialsBaseDir = "/var/lib/homelab-oidc";
@@ -16,9 +15,6 @@ let
   derivedClients = lib.mapAttrs (_: svc: svc.access.oidc // { inherit (svc.access) allowedGroups; }) oidcServices;
 
   enabledUsers = lib.filterAttrs (_: u: u.auth.oidc.enable) selfhostCfg.users;
-
-  # Every group a policy may name: a group the provider never heard of fails client provisioning at boot.
-  allGroups = selfhostLib.knownGroups selfhostCfg;
 in
 {
   options.selfhost.auth.oidc = {
@@ -74,41 +70,14 @@ in
       # Raw passthrough of the typed schemas/oidc.nix submodule, so the fields are declared once.
       type = lib.types.attrsOf lib.types.raw;
       default = derivedClients;
+      defaultText = lib.literalMD "each `services.<name>.access.oidc` whose `access.model` is `oidc`, plus its `allowedGroups`";
       readOnly = true;
       description = "Derived OIDC client configs keyed by service name (read-only)";
     };
 
-    provisionConfig = lib.mkOption {
-      # Raw passthrough: consumers read attrs directly; typing it here only risked drift (mirrors clients above).
-      type = lib.types.raw;
-      readOnly = true;
-      default = {
-        users = lib.mapAttrsToList (_: u: {
-          inherit (u)
-            username
-            email
-            firstName
-            lastName
-            isAdmin
-            groups
-            ;
-          inherit (u.auth.oidc) inviteByEmail;
-        }) enabledUsers;
-        groups = map (name: { inherit name; }) allGroups;
-      };
-      description = "Provisioning config derived from OIDC-enabled users and services (read-only)";
-    };
-
-    systemd = {
-      baseProvisionUnit = lib.mkOption {
-        type = lib.types.str;
-        description = "Systemd unit for base OIDC provisioning (users/groups)";
-      };
-
-      clientProvisionUnitPrefix = lib.mkOption {
-        type = lib.types.str;
-        description = "Prefix for per-client provisioning unit names (provider sets this; e.g. '<provider>-provision-client-' yields '<provider>-provision-client-<name>.service').";
-      };
+    systemd.clientProvisionUnitPrefix = lib.mkOption {
+      type = lib.types.str;
+      description = "Prefix for per-client provisioning unit names (provider sets this; e.g. '<provider>-provision-client-' yields '<provider>-provision-client-<name>.service').";
     };
   };
 
@@ -117,7 +86,7 @@ in
       allDependentServices = lib.concatLists (
         lib.mapAttrsToList (_: client: client.systemd.dependentServices) derivedClients
       );
-      hasProvisionUnits = options.selfhost.auth.oidc.systemd.baseProvisionUnit.isDefined;
+      hasProvisionUnits = options.selfhost.auth.oidc.systemd.clientProvisionUnitPrefix.isDefined;
       invitedUsers = lib.attrNames (lib.filterAttrs (_: u: u.auth.oidc.inviteByEmail) enabledUsers);
       # Only OIDC users need a dotted domain, so placeholders like `guest@localhost` stay legal elsewhere.
       badEmails = lib.attrNames (
@@ -136,7 +105,7 @@ in
         }
         {
           assertion = hasProvisionUnits || allDependentServices == [ ];
-          message = "selfhost.auth.oidc.systemd.baseProvisionUnit must be set when OIDC clients have dependentServices configured. Without it, systemd ordering is silently skipped.";
+          message = "selfhost.auth.oidc.systemd.clientProvisionUnitPrefix must be set when OIDC clients have dependentServices configured. Without it, systemd ordering is silently skipped.";
         }
       ];
 

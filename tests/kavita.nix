@@ -1,4 +1,4 @@
-# Kavita: the admin it signs in as, a library created then moved, Kavita's own settings kept, per-user age and libraries.
+# Kavita: the admin it signs in as, a library created then moved, Kavita's own settings and per-account limits kept.
 { pkgs, common, ... }:
 pkgs.testers.runNixOSTest {
   name = "selfhost-kavita";
@@ -89,30 +89,23 @@ pkgs.testers.runNixOSTest {
           assert books()["folders"] == ["/srv/library"], books()
 
       # Stands in for a first OIDC sign-in, which a VM cannot do: an invited account marked confirmed and OIDC in the database.
-      with subtest("an OIDC account gets its user's age rating and libraries, and keeps them"):
-          api("/Account/invite", "POST", {"email": "kid@test.local", "roles": ["Login"], "libraries": [], "ageRestriction": {"ageRating": -1, "includeUnknowns": True}})
+      with subtest("an OIDC account gets the default roles, and keeps the age limit and libraries set in Kavita"):
+          api("/Account/invite", "POST", {"email": "kid@test.local", "roles": ["Login"], "libraries": [], "ageRestriction": {"ageRating": 8, "includeUnknowns": False}})
           machine.succeed(
               "sqlite3 /var/lib/kavita/config/kavita.db"
               " \"UPDATE AspNetUsers SET IdentityProvider = 1, EmailConfirmed = 1, UserName = 'kid', NormalizedUserName = 'KID' WHERE Email = 'kid@test.local'\""
           )
-          oidc = {
-              "providerName": "Login with SSO", "defaultRoles": ["Login", "Download"], "identityProvider": 1, "admins": [],
-              # What default.nix derives from one Teen-limited user scoped to Books: new accounts fail closed.
-              "newAccount": {"ageRating": 8, "includeUnrated": False, "libraries": []},
-              "users": {"kid": {"ageRating": 8, "includeUnrated": False, "libraries": ["Books"]}},
-          }
+          oidc = {"providerName": "Login with SSO", "defaultRoles": ["Login", "Download"], "identityProvider": 1, "admins": []}
           machine.succeed(
               f"jq --argjson oidc '{json.dumps(oidc)}' '.oidc = $oidc' /run/kavita-moved.json > /run/kavita-oidc.json"
               " && sed -i 's|kavita-moved.json|kavita-oidc.json|' /run/systemd/system/kavita-configure.service.d/moved.conf"
               " && systemctl daemon-reload && systemctl reset-failed kavita-configure.service"
               " && systemctl restart kavita-configure.service"
           )
-          defaults = api("/Settings")["oidcConfig"]
-          assert defaults["defaultAgeRestriction"] == 8 and defaults["defaultLibraries"] == [], defaults
-          assert defaults["defaultIncludeUnknowns"] is False, defaults
+          assert api("/Settings")["oidcConfig"]["defaultLibraries"] == [books()["id"]]
           kid = next(u for u in api("/Users") if u["username"] == "kid")
           assert kid["ageRestriction"] == {"ageRating": 8, "includeUnknowns": False}, kid
-          assert [l["name"] for l in kid["libraries"]] == ["Books"], kid
+          assert kid["libraries"] == [], kid
           assert sorted(r for r in kid["roles"] if r != "Pleb") == ["Download", "Login"], kid
           machine.succeed("systemctl restart kavita-configure.service")
           machine.succeed("journalctl -u kavita-configure.service | grep -q 'kid up to date'")
