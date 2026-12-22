@@ -34,7 +34,7 @@ in
 
       internalName = lib.mkOption {
         type = lib.types.str;
-        description = "Internal name for URLs and identifiers";
+        description = "The provider's slug in clients' callback URLs and identifiers. Gitea and Paperless persist it, so changing it orphans every linked account.";
       };
 
       issuerUrl = lib.mkOption {

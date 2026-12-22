@@ -1,5 +1,6 @@
 #!/usr/bin/env nu
 # *arr (API v3) reconcile: root folders, download clients, delay profile and notify; acquisition is not ours.
+# Requests are checked against the packaged OpenAPI document at build (arr-api-contract.json).
 let arr_name = $env.ARR_NAME
 let base_url = $env.ARR_URL
 let api_key = open $env.ARR_API_KEY_FILE | str trim
@@ -92,7 +93,7 @@ def ensure_media_management [] {
   print "Reconciling media management..."
   let existing = http get $"($base_url)/api/v3/config/mediamanagement" --headers $headers --full --allow-errors
   if $existing.status != 200 { error make {msg: $"Failed to get media management: ($existing.status) - ($existing.body)"} }
-  let r = http put $"($base_url)/api/v3/config/mediamanagement" ($existing.body | upsert $mm.field $mm.unmonitorDeleted) --headers $headers --content-type application/json --full --allow-errors
+  let r = http put $"($base_url)/api/v3/config/mediamanagement/($existing.body.id)" ($existing.body | upsert $mm.field $mm.unmonitorDeleted) --headers $headers --content-type application/json --full --allow-errors
   if $r.status not-in [200, 202] { error make {msg: $"Failed to update media management: ($r.status) - ($r.body)"} }
   print $"  ($mm.field) = ($mm.unmonitorDeleted)"
 }
@@ -110,7 +111,8 @@ def ensure_notification [] {
   if $schemas.status != 200 { error make {msg: $"Failed to list notification schemas: ($schemas.status)"} }
   let schema = $schemas.body | where implementation == "Ntfy" | get 0?
   if $schema == null { error make {msg: "Ntfy notification schema not found"} }
-  let fields = $schema.fields | each { |f|
+  # Onto what the app holds, so fields set in its UI survive; an unchanged notification is not re-tested.
+  let fields = (if $found == null { $schema.fields } else { $found.fields }) | each { |f|
     match $f.name {
       "serverUrl" => ($f | upsert value $n.serverUrl)
       "accessToken" => ($f | upsert value $token)
@@ -121,7 +123,6 @@ def ensure_notification [] {
   }
   let payload = {
     name: "ntfy"
-    enable: true
     fields: $fields
     implementation: "Ntfy"
     implementationName: "Ntfy"

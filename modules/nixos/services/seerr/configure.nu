@@ -83,29 +83,31 @@ def ensure_arr [kind: string, arr: record] {
     send post $endpoint $payload | ignore
     print $"Created ($arr.name) server"
   } else {
-    send put $"($endpoint)/($existing.id)" $payload | ignore
+    # Onto what Seerr holds, minus the read-only id: its update replaces the whole server, so UI settings would go.
+    send put $"($endpoint)/($existing.id)" ($existing | reject id | merge $payload) | ignore
     print $"Updated ($arr.name) server"
   }
 }
 
-# The endpoint stores the body verbatim, so every key of Seerr's default object is sent: a missing one fails only at send time.
+# Owns url, topic and token, the rest is seeded once then Seerr's. Built on the held object: a missing key fails at send.
 def ensure_notification [n: record] {
-  send post "/settings/notifications/ntfy" {
+  let current = http get (api "/settings/notifications/ntfy") --headers $headers
+  let base = if ($current.options.url | is-empty) {
+    $current | merge {
+      types: (4 bit-or 8 bit-or 16) # approved, available, failed; pending and auto-approved are noise
+      options: ($current.options | merge {username: "", password: ""})
+    }
+  } else { $current }
+  send post "/settings/notifications/ntfy" ($base | merge {
     enabled: true
-    embedPoster: true
-    types: (4 bit-or 8 bit-or 16) # approved, available, failed; pending and auto-approved are noise
-    options: {
+    options: ($base.options | merge {
       url: $n.serverUrl
       topic: $n.topic
-      priority: 3
-      locale: "en"
       authMethodUsernamePassword: false
       authMethodToken: true
       token: (secret "ntfy-token")
-      username: ""
-      password: ""
-    }
-  } | ignore
+    })
+  }) | ignore
   print $"ntfy notifications on topic ($n.topic)"
 }
 

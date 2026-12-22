@@ -47,15 +47,14 @@ def apply_section [token: string, section: string, changes: record] {
   print $"  Applied ($section)"
 }
 
-# Creates the item named like `payload`, or updates it in place. Some resources want their id in the body too.
-def upsert_by_name [token: string, existing: list, url: string, what: string, payload: record, --id-in-body] {
+# Creates the item named like `payload`, or merges onto the held one: the update replaces every field.
+def upsert_by_name [token: string, existing: list, url: string, what: string, payload: record] {
   let found = $existing | where name == $payload.name | get 0?
   if $found == null {
     http post $url $payload --headers (auth $token) --content-type application/json | ignore
     print $"  Created ($what): ($payload.name)"
   } else {
-    let body = if $id_in_body { $payload | merge {id: $found.id} } else { $payload }
-    http put $"($url)/($found.id)" $body --headers (auth $token) --content-type application/json | ignore
+    http put $"($url)/($found.id)" ($found | merge $payload) --headers (auth $token) --content-type application/json | ignore
     print $"  Updated ($what): ($payload.name)"
   }
 }
@@ -74,17 +73,17 @@ def ensure_arr_instance [token: string, arr: string, instance: record] {
 def ensure_download_client [token: string, client: record] {
   let url = $"($base_url)/api/configuration/download_client"
   let existing = (http get $url --headers (auth $token)).clients
-  upsert_by_name $token $existing $url "download client" $client --id-in-body
+  upsert_by_name $token $existing $url "download client" $client
 }
 
 # Their own resource: sent inline on queue_cleaner they are silently dropped by the update DTO.
 def ensure_stall_rule [token: string, rule: record] {
   let url = $"($base_url)/api/queue-rules/stall"
   let existing = http get $url --headers (auth $token) | default []
-  upsert_by_name $token $existing $url "stall rule" $rule --id-in-body
+  upsert_by_name $token $existing $url "stall rule" $rule
 }
 
-# Upserted every run, so the event flags and the token reach an instance that already has the provider.
+# The framework's own provider, replaced whole each run: its update is flat but its listing nested, so nothing merges.
 def ensure_notification [token: string, n: record] {
   let existing = (http get $"($base_url)/api/configuration/notification_providers" --headers (auth $token)).providers | default []
   upsert_by_name $token $existing $"($base_url)/api/configuration/notification_providers/ntfy" "notification" {

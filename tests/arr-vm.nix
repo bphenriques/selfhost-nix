@@ -83,6 +83,10 @@ pkgs.testers.runNixOSTest {
       # Drift correction: turn a flag off behind the reconcile's back and re-run.
       notification = json.loads(machine.succeed(f"curl -sf -H 'X-Api-Key: {key}' ${api}/notification | jq -c '.[] | select(.name==\"ntfy\")'"))
       notification["onHealthIssue"] = False
+      # A field the framework does not set, as the UI would: it must survive the repair.
+      for f in notification["fields"]:
+          if f["name"] == "clickUrl":
+              f["value"] = "https://radarr.test.local"
       machine.succeed(
           "curl -sf -X PUT -H 'X-Api-Key: {}' -H 'Content-Type: application/json' -d {} {}/notification/{}".format(
               key, shlex.quote(json.dumps(notification)), "${api}", notification["id"]
@@ -132,6 +136,8 @@ pkgs.testers.runNixOSTest {
       machine.succeed(f"curl -sf -H 'X-Api-Key: {key}' ${api}/notification | jq -e '.[] | select(.name==\"ntfy\") | select(.onHealthIssue)' >/dev/null")
       ntfy_count = machine.succeed(f"curl -sf -H 'X-Api-Key: {key}' ${api}/notification | jq '[.[] | select(.name==\"ntfy\")] | length'").strip()
       assert ntfy_count == "1", f"expected exactly one ntfy connection after re-reconcile, got {ntfy_count}"
+      ntfy = json.loads(machine.succeed(f"curl -sf -H 'X-Api-Key: {key}' ${api}/notification | jq -c '.[] | select(.name==\"ntfy\")'"))
+      assert {f["name"]: f.get("value") for f in ntfy["fields"]}["clickUrl"] == "https://radarr.test.local", ntfy["fields"]
 
       # ...and unmonitor-deleted is forced back off: a half-restored share must not unmonitor the library.
       machine.succeed(f"curl -sf -H 'X-Api-Key: {key}' ${api}/config/mediamanagement | jq -e '.autoUnmonitorPreviouslyDownloadedMovies == false' >/dev/null")

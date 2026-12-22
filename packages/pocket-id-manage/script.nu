@@ -117,8 +117,9 @@ def "main provision-users" [] {
     let gr = http put $"($base_url)/api/users/($user_id)/user-groups" { userGroupIds: $group_ids } --headers $headers --content-type application/json --full --allow-errors
     if $gr.status != 200 { error make { msg: $"Failed to set groups for ($u.username): ($gr.status) - ($gr.body)" } }
 
-    # Its own endpoint: the user body ignores claims. Marks the user as ours, so dropping it later disables it.
-    let cr = http put $"($base_url)/api/custom-claims/user/($user_id)" $MANAGED --headers $headers --content-type application/json --full --allow-errors
+    # Marks the user as ours, so dropping it later disables it. The endpoint replaces the list, so UI claims are carried over.
+    let claims = $found | get -o customClaims | default [] | where key != "managed-by" | select key value | append $MANAGED
+    let cr = http put $"($base_url)/api/custom-claims/user/($user_id)" $claims --headers $headers --content-type application/json --full --allow-errors
     if $cr.status != 200 { error make { msg: $"Failed to mark ($u.username) as managed: ($cr.status) - ($cr.body)" } }
 
     { username: $u.username, id: $user_id }
@@ -171,7 +172,8 @@ def "main provision-client" [] {
     let dominated_fields = $desired | columns
     let current = $found | select --optional ...$dominated_fields | update callbackURLs { sort }
     if $current != $desired {
-      let r = http put $"($base_url)/api/oidc/clients/($found.id)" $desired --headers $headers --content-type application/json --full --allow-errors
+      # Onto what Pocket-ID holds: its update overwrites every field, a launch URL set in the UI included.
+      let r = http put $"($base_url)/api/oidc/clients/($found.id)" ($found | merge $desired) --headers $headers --content-type application/json --full --allow-errors
       if $r.status != 200 {
         error make {msg: $"Failed to update OIDC client ($client.name): ($r.status) - ($r.body)"}
       }

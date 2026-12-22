@@ -10,6 +10,7 @@
   backupResource, # { path = "movie"|"series"; file = "movies.json"; }: the library list to snapshot
   unmonitorDeletedField, # mediamanagement key for "unmonitor deleted"; differs per arr
   categoryField, # Transmission download-client field naming the category; differs per arr
+  openApiPath, # the API v3 OpenAPI document inside the package source
   defaultExporterPort,
 }:
 {
@@ -27,6 +28,17 @@ let
   exporterUnit = "prometheus-exportarr-${name}-exporter";
 
   configure = pkgs.writers.writeNuBin "${name}-configure" ./configure.nu;
+
+  # One contract for both *arrs, plus the media-management key that differs between them.
+  contract = lib.importJSON ./arr-api-contract.json;
+  mediaManagementPut = "put /api/v3/config/mediamanagement/{id}";
+  contractFile = pkgs.writeText "${name}-api-contract.json" (
+    builtins.toJSON (
+      lib.recursiveUpdate contract {
+        sends.${mediaManagementPut} = contract.sends.${mediaManagementPut} ++ [ unmonitorDeletedField ];
+      }
+    )
+  );
 
   notifyEnabled = serviceCfg.integrations.notify.enable && serviceCfg.integrations.notify.topic != null;
 
@@ -333,6 +345,13 @@ in
         StateDirectoryMode = "0700"; # nixpkgs' sonarr leaves its StateDirectory, and the API key in it, world-readable
       };
     };
+
+    system.checks = [
+      (pkgs.runCommand "${name}-api-contract" { } ''
+        ${lib.getExe pkgs.selfhost.api-contract-check} ${config.services.${name}.package.src}/${openApiPath} ${contractFile}
+        touch $out
+      '')
+    ];
 
     systemd.services."${name}-configure" = {
       description = "${displayName} reconcile (root folders, download clients, notify)";

@@ -28,6 +28,7 @@
       "name", "hostname", "port", "apiKey", "useSsl", "baseUrl", "activeProfileId", "activeProfileName",
       "activeDirectory", "is4k", "isDefault", "externalUrl", "enableSeasonFolders"
     ],
+    "get /settings/notifications/ntfy": [],
     "get /settings/jellyfin/users": [],
     "post /user/import-from-jellyfin": ["jellyfinUserIds"],
     "get /user": [],

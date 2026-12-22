@@ -15,6 +15,7 @@
       };
       unmonitorDeletedField = "autoUnmonitorPreviouslyDownloadedMovies";
       categoryField = "movieCategory";
+      openApiPath = "src/Radarr.Api.V3/openapi.json";
       defaultExporterPort = 9710;
     })
     (import ./media-arr.nix {
@@ -31,6 +32,7 @@
       };
       unmonitorDeletedField = "autoUnmonitorPreviouslyDownloadedEpisodes";
       categoryField = "tvCategory";
+      openApiPath = "src/Sonarr.Api.V3/openapi.json";
       defaultExporterPort = 9709;
     })
     ./prowlarr.nix

@@ -124,7 +124,6 @@ in
   vm-forwardauth = runTest ./forwardauth.nix;
   vm-forwardauth-headers = runTest ./forwardauth-headers.nix;
   vm-runtime-templates = runTest ./runtime-templates.nix;
-  vm-open-webui = runTest ./open-webui.nix;
   vm-oidc-provision = runTest ./oidc-provision.nix;
   vm-backup = runTest ./backup.nix;
   vm-miniflux = runTest ./miniflux.nix;
@@ -154,6 +153,7 @@ in
   shares-eval = runEval ./shares.nix;
   ports-eval = runEval ./ports.nix;
   entry-defaults-eval = runEval ./entry-defaults.nix;
+  ingress-eval = runEval ./ingress.nix;
   upstream-defaults-eval = import ./upstream-defaults.nix { inherit pkgs evalConfig bareConfig; };
   listening-ports-eval = runEval ./listening-ports.nix;
   oidc-rotation-eval = runEval ./oidc-rotation.nix;

@@ -101,11 +101,27 @@ pkgs.testers.runNixOSTest {
           assert ntfy["enabled"] and ntfy["types"] == 28 and ntfy["options"]["topic"] == "media", ntfy
           assert ntfy["options"]["token"], ntfy
 
-      with subtest("a rerun changes nothing it owns"):
+      with subtest("a rerun changes nothing it owns, and keeps what the UI set on the Radarr server"):
+          [server] = api("/settings/radarr")
+          edited = {k: v for k, v in server.items() if k != "id"} | {"syncEnabled": True, "preventSearch": True}
+          machine.succeed(
+              f"curl -sf -X PUT -H 'X-Api-Key: {key}' -H 'Content-Type: application/json'"
+              f" -d '{json.dumps(edited)}' '${api}/settings/radarr/{server['id']}'"
+          )
+          # Event types are seeded once, then the UI's: pick only "available".
+          ntfy = api("/settings/notifications/ntfy") | {"types": 8}
+          machine.succeed(
+              f"curl -sf -X POST -H 'X-Api-Key: {key}' -H 'Content-Type: application/json'"
+              f" -d '{json.dumps(ntfy)}' '${api}/settings/notifications/ntfy'"
+          )
           machine.succeed("systemctl restart seerr-configure.service")
           machine.succeed("journalctl -u seerr-configure.service | grep -q 'Seerr already initialized'")
           machine.succeed("journalctl -u seerr-configure.service | grep -q 'carol permissions up to date'")
           assert len(api("/settings/radarr")) == 1
+          [server] = api("/settings/radarr")
+          assert server["syncEnabled"] is True and server["preventSearch"] is True, server
+          ntfy = api("/settings/notifications/ntfy")
+          assert ntfy["types"] == 8 and ntfy["enabled"] and ntfy["options"]["topic"] == "media", ntfy
 
       with subtest("the backup hook copies the database and settings"):
           machine.succeed("mkdir /tmp/out && OUTPUT_DIR=/tmp/out ${pkgs.lib.getExe backup}")

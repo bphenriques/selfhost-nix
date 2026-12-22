@@ -126,6 +126,7 @@ in
 
     systemd.services.traefik = {
       serviceConfig = {
+        # Not upstream environmentFiles: that also turns on envsubst and moves the static config to /run.
         EnvironmentFile = ingressCfg.acme.dns01.credentialsEnvFile;
         Restart = "on-failure";
         RestartSec = "10s";
@@ -180,7 +181,7 @@ in
 
         certificatesResolvers.default.acme = {
           email = ingressCfg.acme.email;
-          storage = "/var/lib/traefik/acme.json";
+          storage = "${config.services.traefik.dataDir}/acme.json";
           dnsChallenge.provider = ingressCfg.acme.dns01.provider;
         };
       };

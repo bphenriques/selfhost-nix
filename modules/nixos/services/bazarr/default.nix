@@ -64,7 +64,7 @@ in
 
     languageProfiles = lib.mkOption {
       default = [ ];
-      description = "Language profiles to ensure, authoritatively. None ship, and without one Bazarr downloads nothing.";
+      description = "Language profiles to ensure, by name. Profiles made in Bazarr, or dropped from here, are left as they are. None ship, and without one Bazarr downloads nothing.";
       example = lib.literalExpression ''
         [ { name = "English"; languages = [ "en" ]; cutoff = "en"; } ]
       '';

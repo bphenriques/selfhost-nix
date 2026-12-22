@@ -21,8 +21,7 @@ def get_json [path: string] {
   $r.body
 }
 
-# Reuse an existing profileId by name so re-running does not orphan media pointing at it. The posted list
-# is authoritative: a profile we stop declaring is deleted.
+# Ids are reused by name so media keeps pointing at them. Bazarr deletes what the list leaves out, so undeclared ones go back.
 def build_profiles [existing: list<any>] {
   let declared = $config | get -o languageProfiles | default []
   # New profiles number above every existing id, so they never take one a kept profile still holds.
@@ -30,15 +29,16 @@ def build_profiles [existing: list<any>] {
   $declared | enumerate | each { |it|
     let profile = $it.item
     let previous = $existing | where name == $profile.name | get 0?
-    # Per-item flags are Python-flavoured strings here, unlike the "true"/"false" of top-level form values.
-    let items = $profile.languages | enumerate | each { |l| {
-      id: ($l.index + 1)
-      language: $l.item
-      audio_exclude: "False", 
-      audio_only_include: "False", 
-      forced: "False", 
-      hi: "False"
-    } }
+    let items = $profile.languages | enumerate | each { |l|
+      # A language kept from before keeps its UI flags. They are Python-flavoured strings, unlike top-level form values.
+      let held = $previous | get -o items | default [] | where language == $l.item | get 0?
+      let flags = if $held == null {
+        {audio_exclude: "False", audio_only_include: "False", forced: "False", hi: "False"}
+      } else {
+        $held | select audio_exclude audio_only_include forced hi
+      }
+      {id: ($l.index + 1), language: $l.item} | merge $flags
+    }
     # cutoff names the language that ends the search; null means "keep looking for every language".
     let cutoff = if ($profile | get -o cutoff) == null { null } else {
       let match = $items | where language == $profile.cutoff | get 0?
@@ -47,17 +47,15 @@ def build_profiles [existing: list<any>] {
       }
       $match.id
     }
-    {
+    let defaults = {mustContain: [], mustNotContain: [], originalFormat: false, tag: null}
+    ($previous | default $defaults) | merge {
       profileId: (if $previous == null { $base + $it.index + 1 } else { $previous.profileId })
       name: $profile.name
       cutoff: $cutoff
       items: $items
-      mustContain: []
-      mustNotContain: []
-      originalFormat: false
-      tag: null
     }
   }
+  | append ($existing | where name not-in ($declared | get -o name | default []))
 }
 
 # settings-<section>-<key>, the shape save_settings() parses. Lists become repeated keys for getlist().
@@ -78,7 +76,9 @@ def main [] {
 
   let existing = get_json "/api/system/languages/profiles"
   let profiles = build_profiles $existing
-  let languages = $profiles | get items | flatten | get language | uniq
+  # Posting the list replaces which languages are enabled, so those enabled in the UI stay on.
+  let enabled = get_json "/api/system/languages" | where enabled | get -o code2 | default []
+  let languages = $profiles | get items | flatten | get language | append $enabled | uniq
 
   let default_profile = $config | get -o defaultProfile
   let default_id = if $default_profile == null { null } else {

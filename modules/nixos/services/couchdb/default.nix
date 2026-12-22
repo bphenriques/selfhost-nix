@@ -47,14 +47,7 @@ let
     }
   );
 
-  couchdb-configure = pkgs.writers.writeNuBin "couchdb-configure" {
-    makeWrapperArgs = [
-      "--prefix"
-      "PATH"
-      ":"
-      (lib.makeBinPath [ pkgs.coreutils ])
-    ];
-  } ./configure.nu;
+  couchdb-configure = pkgs.writers.writeNuBin "couchdb-configure" ./configure.nu;
 in
 {
   imports = [ ./user.nix ];

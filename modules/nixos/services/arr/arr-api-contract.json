@@ -1,0 +1,82 @@
+{
+  "_comment": "Requests configure.nu sends to Radarr and Sonarr (API v3), checked at build against each packaged openapi.json (api-contract-check). media-arr.nix adds the per-arr media-management key. Keep in sync when editing configure.nu.",
+  "sends": {
+    "get /api/v3/system/status": [],
+    "get /api/v3/rootfolder": [],
+    "post /api/v3/rootfolder": [
+      "path"
+    ],
+    "get /api/v3/downloadclient": [],
+    "get /api/v3/downloadclient/schema": [],
+    "post /api/v3/downloadclient": [
+      "name",
+      "enable",
+      "protocol",
+      "priority",
+      "removeCompletedDownloads",
+      "removeFailedDownloads",
+      "fields",
+      "implementation",
+      "implementationName",
+      "configContract",
+      "tags"
+    ],
+    "put /api/v3/downloadclient/{id}": [
+      "id",
+      "name",
+      "enable",
+      "protocol",
+      "fields"
+    ],
+    "get /api/v3/delayprofile": [],
+    "put /api/v3/delayprofile/{id}": [
+      "id",
+      "enableUsenet",
+      "enableTorrent",
+      "preferredProtocol",
+      "usenetDelay",
+      "torrentDelay",
+      "bypassIfHighestQuality",
+      "tags"
+    ],
+    "get /api/v3/config/mediamanagement": [],
+    "put /api/v3/config/mediamanagement/{id}": [
+      "id"
+    ],
+    "get /api/v3/notification": [],
+    "get /api/v3/notification/schema": [],
+    "post /api/v3/notification": [
+      "name",
+      "fields",
+      "implementation",
+      "implementationName",
+      "configContract",
+      "onDownload",
+      "onUpgrade",
+      "onGrab",
+      "onRename",
+      "onApplicationUpdate",
+      "onHealthIssue",
+      "onHealthRestored",
+      "onManualInteractionRequired",
+      "includeHealthWarnings"
+    ],
+    "put /api/v3/notification/{id}": [
+      "id",
+      "name",
+      "fields",
+      "implementation",
+      "implementationName",
+      "configContract",
+      "onDownload",
+      "onUpgrade",
+      "onGrab",
+      "onRename",
+      "onApplicationUpdate",
+      "onHealthIssue",
+      "onHealthRestored",
+      "onManualInteractionRequired",
+      "includeHealthWarnings"
+    ]
+  }
+}

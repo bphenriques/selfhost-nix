@@ -1,4 +1,4 @@
-# Bazarr end to end: settings pinned at start, profiles reconciled; `active` proves it, the queries confirm it.
+# Bazarr end to end: settings pinned at start, profiles reconciled without deleting the UI's; `active` proves it, the queries confirm it.
 { pkgs, common, ... }:
 pkgs.testers.runNixOSTest {
   name = "selfhost-bazarr";
@@ -101,7 +101,16 @@ pkgs.testers.runNixOSTest {
       assert {p["name"]: p["profileId"] for p in again} == {p["name"]: p["profileId"] for p in profiles}, \
           "profile ids changed on re-reconcile"
 
-      # Dropping the first profile and adding one: the new one must not take the id the kept one holds.
+      # What the UI does: a profile of its own, and a flag on a declared language.
+      ui = json.loads(machine.succeed(f"curl -sf -H 'X-API-KEY: {key}' ${api}/system/languages/profiles"))
+      for p in ui:
+          if p["name"] == "Multi":
+              p["items"][1]["forced"] = "True"
+      ui.append({"profileId": 99, "name": "Japanese", "cutoff": None, "mustContain": [], "mustNotContain": [], "originalFormat": False, "tag": None,
+                 "items": [{"id": 1, "language": "ja", "audio_exclude": "False", "audio_only_include": "False", "forced": "False", "hi": "False"}]})
+      machine.succeed(f"curl -sf -X POST -H 'X-API-KEY: {key}' --data-urlencode 'languages-profiles={json.dumps(ui)}' ${api}/system/settings")
+
+      # Dropping the first profile from Nix and adding one: the new one must not take an id another holds.
       machine.succeed(
           "mkdir -p /run/systemd/system/bazarr-configure.service.d"
           " && jq '.languageProfiles = [{name: \"Multi\", languages: [\"en\", \"fr\"]}, {name: \"New\", languages: [\"de\"]}]"
@@ -109,10 +118,13 @@ pkgs.testers.runNixOSTest {
           " && printf '[Service]\\nEnvironment=BAZARR_CONFIG_FILE=/run/bazarr-changed.json\\n' > /run/systemd/system/bazarr-configure.service.d/changed.conf"
           " && systemctl daemon-reload && systemctl restart bazarr-configure.service"
       )
-      changed = {p["name"]: p["profileId"] for p in json.loads(machine.succeed(f"curl -sf -H 'X-API-KEY: {key}' ${api}/system/languages/profiles"))}
-      assert set(changed) == {"Multi", "New"}, f"unexpected profiles: {changed}"
+      after = {p["name"]: p for p in json.loads(machine.succeed(f"curl -sf -H 'X-API-KEY: {key}' ${api}/system/languages/profiles"))}
+      changed = {name: p["profileId"] for name, p in after.items()}
+      # Nothing the UI made, or Nix stopped declaring, is deleted.
+      assert set(changed) == {"English", "Multi", "New", "Japanese"}, f"unexpected profiles: {changed}"
       assert changed["Multi"] == by_name["Multi"]["profileId"], "the kept profile was renumbered"
-      assert changed["New"] != changed["Multi"], f"two profiles share an id: {changed}"
+      assert len(set(changed.values())) == 4, f"two profiles share an id: {changed}"
+      assert after["Multi"]["items"][1]["forced"] == "True", f"a flag set in the UI was reset: {after['Multi']}"
 
       machine.wait_for_unit("prometheus-exportarr-bazarr-exporter.service")
       machine.wait_until_succeeds("curl -sf http://127.0.0.1:${exporterPort}/metrics | grep '^bazarr_' >/dev/null", timeout=60)

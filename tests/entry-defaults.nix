@@ -57,4 +57,13 @@ assert
 # Forces the scrape configs, which dereferences every healthchecked entry's URL.
 assert lib.assertMsg (builtins.deepSeq cfg.services.prometheus.scrapeConfigs true)
   "monitoring must render with these entries registered";
+# A Jellyfin port override must fail rather than point the registry at a dead port.
+assert lib.assertMsg (
+  !(builtins.tryEval
+    (evalConfig {
+      selfhost.apps.jellyfin.enable = true;
+      selfhost.services.jellyfin.port = 9000;
+    }).selfhost.services.jellyfin.port
+  ).success
+) "a Jellyfin port override was accepted";
 pkgs.runCommand "selfhost-entry-defaults-eval" { } "touch $out"

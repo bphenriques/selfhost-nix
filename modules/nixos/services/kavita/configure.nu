@@ -112,7 +112,7 @@ def apply_settings [library_ids: list<int>, headers: record] {
   print "Settings updated"
 }
 
-# Roles follow the admin group. Libraries and age restriction are set per account in Kavita and sent back unchanged.
+# Roles follow the admin group on every OIDC account, as who is admin is a security decision. Libraries and age limits stay Kavita's.
 def reconcile_accounts [headers: record] {
   let oidc = $config.oidc
   if $oidc == null { return }

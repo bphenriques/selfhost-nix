@@ -3,30 +3,34 @@
 pkgs.testers.runNixOSTest {
   name = "selfhost-oidc-provision";
 
-  nodes.machine = {
-    imports = [ common ];
-    selfhost = {
-      users.dana = {
-        email = "dana@test.local";
-        firstName = "Dana";
-        lastName = "Doe";
-        groups = [ ];
+  nodes.machine =
+    { config, ... }:
+    {
+      imports = [ common ];
+      selfhost = {
+        users.dana = {
+          email = "dana@test.local";
+          firstName = "Dana";
+          lastName = "Doe";
+          groups = [ ];
+        };
+        auth.oidc.pocket-id.enable = true;
+        # A registered service with no app behind it: enough to declare one OIDC client.
+        services.probe = {
+          port = 9001;
+          access.model = "oidc";
+          access.oidc.pkce = true;
+          access.oidc.systemd.dependentServices = [ "probe-consumer" ];
+        };
+        # Stands in for config an app reads, rendered with the client id once provisioning minted it.
+        runtimeTemplates."probe.env".content = "CLIENT_ID=${config.selfhost.oidcPlaceholder.probe.id}\n";
       };
-      auth.oidc.pocket-id.enable = true;
-      # A registered service with no app behind it: enough to declare one OIDC client.
-      services.probe = {
-        port = 9001;
-        access.model = "oidc";
-        access.oidc.pkce = true;
-        access.oidc.systemd.dependentServices = [ "probe-consumer" ];
+      # Stands in for the app that reads the client secret.
+      systemd.services.probe-consumer = {
+        wantedBy = [ "multi-user.target" ];
+        serviceConfig.ExecStart = "/run/current-system/sw/bin/sleep infinity";
       };
     };
-    # Stands in for the app that reads the client secret.
-    systemd.services.probe-consumer = {
-      wantedBy = [ "multi-user.target" ];
-      serviceConfig.ExecStart = "/run/current-system/sw/bin/sleep infinity";
-    };
-  };
 
   testScript = ''
     import json
@@ -43,6 +47,11 @@ pkgs.testers.runNixOSTest {
     assert probe["pkceEnabled"] is True, probe
     assert probe["isPublic"] is False, probe
     machine.succeed("test -s /var/lib/homelab-oidc/probe/secret")
+
+    # The template carries the id Pocket-ID actually minted.
+    machine.wait_for_unit("homelab-runtime-template-probe.env.service")
+    client_id = machine.succeed("cat /var/lib/homelab-oidc/probe/id").strip()
+    assert client_id and machine.succeed("cat /run/homelab-secrets/templates/probe.env") == f"CLIENT_ID={client_id}\n"
 
     def client_names():
         return {c["name"] for c in json.loads(machine.succeed(api))["data"]}
@@ -64,6 +73,15 @@ pkgs.testers.runNixOSTest {
     machine.fail("test -e /var/lib/homelab-oidc/renamed-away")
     machine.succeed("test -s /var/lib/homelab-oidc/probe/secret")
 
+    with subtest("a field set in the UI survives the update of a declared one"):
+        client_api = f"curl -fsS http://127.0.0.1:8094/api/oidc/clients/{probe['id']} -H 'X-API-KEY: {key}' -H 'Content-Type: application/json'"
+        edited = json.loads(machine.succeed(client_api)) | {"launchURL": "https://probe.test.local", "callbackURLs": ["https://drift.test.local/cb"]}
+        machine.succeed(f"{client_api} -X PUT -d '{json.dumps(edited)}'")
+        machine.succeed("systemctl reset-failed pocket-id-provision-client-probe.service && systemctl restart pocket-id-provision-client-probe.service")
+        after = json.loads(machine.succeed(client_api))
+        assert after["callbackURLs"] != ["https://drift.test.local/cb"], f"the declared callback was not restored: {after}"
+        assert after["launchURL"] == "https://probe.test.local", f"the UI's launch URL was reset: {after}"
+
     with subtest("a user dropped from Nix is disabled; one made in the UI is left alone"):
         users_api = f"curl -fsS http://127.0.0.1:8094/api/users -H 'X-API-KEY: {key}' -H 'Content-Type: application/json'"
 
@@ -80,6 +98,8 @@ pkgs.testers.runNixOSTest {
         gone = make("gone")
         machine.succeed(f"curl -fsS http://127.0.0.1:8094/api/custom-claims/user/{gone} -X PUT -H 'X-API-KEY: {key}' -H 'Content-Type: application/json' -d '[{{\"key\":\"managed-by\",\"value\":\"nix\"}}]'")
         make("guest")
+        # A claim set in the UI, beside the marker: re-provisioning must keep it.
+        machine.succeed(f"curl -fsS http://127.0.0.1:8094/api/custom-claims/user/{dana['id']} -X PUT -H 'X-API-KEY: {key}' -H 'Content-Type: application/json' -d '[{{\"key\":\"managed-by\",\"value\":\"nix\"}},{{\"key\":\"team\",\"value\":\"ops\"}}]'")
 
         machine.succeed("systemctl reset-failed pocket-id-provision-base.service && systemctl restart pocket-id-provision-base.service")
         machine.wait_for_unit("pocket-id-provision-base.service")
@@ -88,6 +108,8 @@ pkgs.testers.runNixOSTest {
         assert after["gone"]["disabled"] is True, after["gone"]
         assert after["guest"]["disabled"] is False, after["guest"]
         assert after["dana"]["disabled"] is False, after["dana"]
+        claims = {c["key"]: c["value"] for c in after["dana"]["customClaims"]}
+        assert claims == {"managed-by": "nix", "team": "ops"}, after["dana"]
 
     def consumer_pid():
         return machine.succeed("systemctl show probe-consumer.service -p MainPID --value").strip()

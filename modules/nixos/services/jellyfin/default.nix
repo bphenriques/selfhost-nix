@@ -152,7 +152,7 @@ in
         meta.homepage = lib.mkDefault "https://jellyfin.org";
         meta.description = lib.mkDefault "Media Player";
         meta.category = lib.mkDefault "media";
-        port = lib.mkDefault 8096;
+        port = 8096; # network.xml holds the port and nothing here writes it, so an override could not follow
         healthcheck.path = "/health";
         storage.users = [ config.services.jellyfin.user ];
         access.model = "native"; # native apps cannot pass a forward-auth gateway

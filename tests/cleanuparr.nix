@@ -91,9 +91,18 @@ pkgs.testers.runNixOSTest {
       assert queue["enabled"] is True, queue
       assert queue["failedImport"]["maxStrikes"] == 5, queue
 
+      # What the UI sets on a declared instance: an external URL, which an update must not reset.
+      instance = sonarr["instances"][0] | {"externalUrl": "https://sonarr.test.local"}
+      machine.succeed(
+          f"curl -sf -X PUT -H 'Authorization: Bearer {token}' -H 'Content-Type: application/json'"
+          f" -d '{json.dumps(instance)}' ${api}/configuration/sonarr/instances/{instance['id']}"
+      )
+
       # Idempotent: a second run updates in place and creates nothing.
       machine.systemctl("restart cleanuparr-configure.service")
       machine.wait_for_unit("cleanuparr-configure.service")
       assert snapshot() == before, "re-reconcile duplicated entries"
+      kept = get("configuration/sonarr")["instances"][0]
+      assert kept["externalUrl"].rstrip("/") == "https://sonarr.test.local", f"the UI's external URL was reset: {kept}"
     '';
 }

@@ -26,6 +26,7 @@ def ensure_system_databases [] {
   for db in ["_users" "_replicator"] { put_database $db }
 }
 
+# Replaced whole, roles included: who may reach a database is access control, never edited in CouchDB.
 def ensure_user [name: string, password_file: string] {
   let url = $"($base_url)/_users/org.couchdb.user:($name)"
   let body = {
@@ -50,6 +51,7 @@ def ensure_user [name: string, password_file: string] {
   }
 }
 
+# The security document is replaced whole: only its owner reaches a database, whatever was granted by hand.
 def ensure_database [name: string, owner: string] {
   put_database $name
   let security = {

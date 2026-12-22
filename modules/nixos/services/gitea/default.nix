@@ -1,4 +1,4 @@
-# Gitea app behind OIDC. Service-account SSH keys go through the admin API with a token the configure mints.
+# Gitea app behind OIDC, with a local admin and the declared users.
 {
   config,
   lib,
@@ -11,29 +11,9 @@ let
   oidcCfg = config.selfhost.auth.oidc;
 
   enabledUsers = lib.filterAttrs (_: u: u.services.gitea.enable) config.selfhost.users;
-  serviceAccounts = lib.filterAttrs (_: a: a.services.gitea.enable) config.selfhost.serviceAccounts;
 
   userListFile = pkgs.writeText "gitea-users.json" (
-    builtins.toJSON (
-      (lib.mapAttrsToList (_: u: {
-        inherit (u)
-          username
-          email
-          firstName
-          lastName
-          ;
-        bot = false;
-        sshKeys = [ ];
-      }) enabledUsers)
-      ++ (lib.mapAttrsToList (name: a: {
-        username = name;
-        email = "${name}@service.localhost";
-        firstName = name;
-        lastName = "Service";
-        bot = true;
-        sshKeys = map (k: { inherit (k) key readOnly; }) a.services.gitea.sshKeys;
-      }) serviceAccounts)
-    )
+    builtins.toJSON (lib.mapAttrsToList (_: u: { inherit (u) username email; }) enabledUsers)
   );
 
   gitea-configure = pkgs.writers.writeNuBin "gitea-configure" {
@@ -56,10 +36,7 @@ let
   } ./oidc-source.nu;
 in
 {
-  imports = [
-    ./user.nix
-    ./service-account.nix
-  ];
+  imports = [ ./user.nix ];
 
   options.selfhost = {
     apps.gitea.enable = lib.mkEnableOption "the first-party Gitea app (git server with OIDC login)";
@@ -118,7 +95,7 @@ in
         port = app.ssh.port;
       };
 
-      # Break-glass admin, reconciled each configure run, so regenerating a lost file is safe.
+      # Break-glass admin, applied when the file changes, so regenerating a lost file is safe.
       runtimeSecrets.gitea-admin-password = {
         owner = "gitea";
         restartUnits = [ "gitea-configure.service" ];
@@ -193,15 +170,8 @@ in
       '';
     };
 
-    system.checks = [
-      (pkgs.runCommand "gitea-api-contract" { } ''
-        ${lib.getExe pkgs.selfhost.api-contract-check} ${config.services.gitea.package.src}/templates/swagger/v1-openapi3.generated.json ${./api-contract.json}
-        touch $out
-      '')
-    ];
-
     systemd.services.gitea-configure = {
-      description = "Gitea setup (admin, users, service-account keys)";
+      description = "Gitea setup (admin, users)";
       # A switch only restarts running units, so a stopped reconcile would never pick up its fix.
       wantedBy = [ "multi-user.target" ];
       after = [ "gitea.service" ];
@@ -238,6 +208,7 @@ in
         GITEA_ADMIN_PASSWORD_FILE = config.selfhost.runtimeSecrets.gitea-admin-password.path;
         GITEA_CONFIG = "${config.services.gitea.stateDir}/custom/conf/app.ini";
         GITEA_USERS_FILE = userListFile;
+        GITEA_ADMIN_STAMP = "${config.services.gitea.stateDir}/homelab-admin-password.sha256";
       };
       path = [ config.services.gitea.package ];
       script = lib.getExe gitea-configure;

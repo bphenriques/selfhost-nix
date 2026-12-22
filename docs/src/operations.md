@@ -9,6 +9,12 @@ framework sets needs `lib.mkForce`, since both are definitions of the same optio
 
 Any edge you wire yourself must strip client-supplied identity headers, or they are spoofable.
 
+## OIDC clients
+
+Nix owns Pocket-ID's clients. Provisioning deletes any client no `selfhost.services` entry declares, one
+made in Pocket-ID's UI included, since a forgotten client keeps a live secret. Register an app you wire
+yourself as an entry with `access.model = "oidc"`.
+
 ## Containers
 
 Publish to loopback. Podman and docker DNAT published ports ahead of the firewall's input rules, so a port
