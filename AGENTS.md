@@ -31,6 +31,7 @@ Opinionated NixOS modules for a single-admin selfhost. Architecture is in [READM
 - An app is curated: `enable` brings the app and all its wiring, with no flag for half. An app with a framework-free use gets a standalone base module under `services.<name>`, exported via `nixosModules.<name>` (`filebrowser-quantum`).
 - Compose defaults from concerns. Register entries with `mkDefault`. A cross-cutting toggle defaults to whether its concern is active. An app states facts (`access.model`) and lets the registry compose.
 - Don't own deployment specifics. Never re-assert a nixpkgs default or hard-set a database or storage path. Use `mkDefault` and read the effective value back (`config.services.<x>.…`). State the framework itself manages (keydirs, htpasswd, runtime secrets) is set directly.
+- Presentation is the consumer's. A shared builder never sets `integrations.homepage.group` or ordering, not even with `mkDefault`.
 - `services-registry.nix` lists every facet. A facet gets its own file only when shared across registries, large (`oidc`), or vendor-specific (`schemas/ingress/traefik.nix`, kept minimal).
 - Derived defaults live together in the `config.*` block at the top of `baseServiceModule`. Facet files declare, they don't compose.
 
@@ -40,6 +41,8 @@ Opinionated NixOS modules for a single-admin selfhost. Architecture is in [READM
 - `defaultText` whenever a `default` references other config.
 - Defining a nixpkgs `attrsOf` option discards its `default`. Before setting a key, check upstream's default and restate what you'd drop, with a comment. `tests/upstream-defaults.nix` enforces this.
 - Don't wrap nixpkgs settings in `selfhost.*` options. Set `mkDefault` and let the consumer override upstream. Exceptions: the framework's own surface, or a group of sibling knobs tuned together.
+- An invariant is not an option. Hardcode what no deployment would set differently.
+- Pinned-id hygiene (uids, gids) is a warning, not an assertion.
 
 ## Secrets
 
