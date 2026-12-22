@@ -116,10 +116,15 @@ in
             lib.listToAttrs (
               map (svcName: {
                 name = svcName;
+                # Wants, not Requires: a provider restart would otherwise restart every app that signs in through it.
                 value = {
-                  requires = [ clientProvisionUnit ];
+                  wants = [ clientProvisionUnit ];
                   after = [ clientProvisionUnit ];
-                  partOf = [ clientProvisionUnit ];
+                  # Fails the start loudly when provisioning never wrote the credentials, rather than at the first login.
+                  unitConfig.AssertPathExists = [
+                    client.id.file
+                    client.secret.file
+                  ];
                 };
               }) client.systemd.dependentServices
             )

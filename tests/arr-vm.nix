@@ -1,10 +1,11 @@
-# Radarr end to end through the shared arr builder: reaching `active` proves the reconcile, the queries confirm it.
+# Radarr end to end through the shared arr builder: reaching `active` proves the reconcile, the queries confirm it, and UI changes survive it.
 { pkgs, common, ... }:
 pkgs.testers.runNixOSTest {
   name = "selfhost-arr";
 
   nodes.machine = {
     imports = [ common ];
+    virtualisation.memorySize = 2048; # Radarr, Prowlarr and Transmission at once
 
     environment.systemPackages = [
       pkgs.curl
@@ -17,17 +18,8 @@ pkgs.testers.runNixOSTest {
       "d /mnt/media/movies 0755 radarr radarr -"
     ];
 
-    # A real download client: Radarr connection-tests it on save, so the reconcile must reach a live one.
-    services.transmission = {
-      enable = true;
-      settings = {
-        rpc-bind-address = "127.0.0.1";
-        rpc-port = 9091;
-        rpc-authentication-required = false;
-        rpc-host-whitelist-enabled = false;
-        rpc-whitelist-enabled = false;
-      };
-    };
+    # A real download client, linked by the framework: Radarr connection-tests it on save.
+    selfhost.apps.transmission.enable = true;
 
     # ntfy is what makes the reconcile emit a notification connection; nothing is actually sent.
     selfhost.notify.ntfy.enable = true;
@@ -36,25 +28,23 @@ pkgs.testers.runNixOSTest {
 
     selfhost.monitoring.enable = true;
 
+    # Links the local Radarr. No indexer definition works offline, so the declared one proves a clean skip.
+    selfhost.apps.prowlarr = {
+      enable = true;
+      indexers = [
+        {
+          name = "Missing";
+          definitionName = "no-such-definition";
+        }
+      ];
+    };
+    selfhost.services.prowlarr.integrations.notify.topic = "media";
+
     selfhost.apps.radarr = {
       enable = true;
-      configureAfter = [ "transmission.service" ];
       # Opting out of arrival notifications must not touch the failure ones.
       notifyOnImport = false;
       rootFolders = [ { path = "/mnt/media/movies"; } ];
-      downloadClients = [
-        {
-          name = "Transmission";
-          implementation = "Transmission";
-          protocol = "torrent";
-          fields = {
-            host = "127.0.0.1";
-            port = 9091;
-            urlBase = "/transmission/";
-            movieCategory = "radarr";
-          };
-        }
-      ];
       delayProfile.preferredProtocol = "torrent";
     };
   };
@@ -65,6 +55,7 @@ pkgs.testers.runNixOSTest {
       port = toString nodes.machine.selfhost.services.radarr.port;
       api = "http://127.0.0.1:${port}/api/v3";
       exporterPort = toString nodes.machine.selfhost.apps.radarr.exporterPort;
+      prowlarrApi = "http://127.0.0.1:${toString nodes.machine.selfhost.services.prowlarr.port}/api/v1";
     in
     ''
       import json
@@ -106,11 +97,36 @@ pkgs.testers.runNixOSTest {
           )
       )
 
+      def clients():
+          return {c["name"]: c for c in json.loads(machine.succeed(f"curl -sf -H 'X-Api-Key: {key}' ${api}/downloadclient"))}
+
+      def put_client(c, method="PUT"):
+          path = f"/downloadclient/{c['id']}" if method == "PUT" else "/downloadclient"
+          machine.succeed(
+              "curl -sf -X {} -H 'X-Api-Key: {}' -H 'Content-Type: application/json' -d {} {}{}".format(
+                  method, key, shlex.quote(json.dumps(c)), "${api}", path
+              )
+          )
+
+      linked = clients()["Transmission"]
+      assert {f["name"]: f.get("value") for f in linked["fields"]}["movieCategory"] == "radarr", linked
+
+      # What the UI sets: a priority on the linked client, and a second client of the same kind.
+      linked["priority"] = 7
+      put_client(linked)
+      extra = {k: v for k, v in linked.items() if k != "id"} | {"name": "Extra", "priority": 1}
+      put_client(extra, method="POST")
+
       # Idempotent: a second reconcile updates in place, still exactly one client, no duplicates or errors.
       machine.systemctl("restart radarr-configure.service")
       machine.wait_for_unit("radarr-configure.service")
       count = machine.succeed(f"curl -sf -H 'X-Api-Key: {key}' ${api}/downloadclient | jq --arg n Transmission '[.[] | select(.name==$n)] | length'").strip()
       assert count == "1", f"expected exactly one Transmission client after re-reconcile, got {count}"
+
+      # ...and what the UI set survives: the reconcile owns only the declared fields of the declared client.
+      after = clients()
+      assert after["Transmission"]["priority"] == 7, after["Transmission"]
+      assert after["Extra"]["enable"] is True, f"a client added in the UI was disabled: {after['Extra']}"
 
       # ...and the notification is repaired rather than skipped, still without duplicating.
       machine.succeed(f"curl -sf -H 'X-Api-Key: {key}' ${api}/notification | jq -e '.[] | select(.name==\"ntfy\") | select(.onHealthIssue)' >/dev/null")
@@ -119,6 +135,24 @@ pkgs.testers.runNixOSTest {
 
       # ...and unmonitor-deleted is forced back off: a half-restored share must not unmonitor the library.
       machine.succeed(f"curl -sf -H 'X-Api-Key: {key}' ${api}/config/mediamanagement | jq -e '.autoUnmonitorPreviouslyDownloadedMovies == false' >/dev/null")
+
+      with subtest("prowlarr links radarr, keeps one entry per run, and skips an indexer it cannot create"):
+          machine.wait_for_unit("prowlarr-configure.service")
+          pkey = machine.succeed("cat /var/lib/homelab-secrets/prowlarr-api-key").strip()
+
+          def prowlarr(path):
+              return json.loads(machine.succeed(f"curl -sf -H 'X-Api-Key: {pkey}' ${prowlarrApi}/{path}"))
+
+          linked = [a for a in prowlarr("applications") if a["name"] == "Radarr"]
+          assert len(linked) == 1, linked
+          fields = {f["name"]: f.get("value") for f in linked[0]["fields"]}
+          assert fields["baseUrl"] == "${nodes.machine.selfhost.services.radarr.url}" and linked[0]["syncLevel"] == "fullSync", linked
+          assert [n["name"] for n in prowlarr("notification")] == ["ntfy"]
+          machine.succeed("journalctl -u prowlarr-configure.service | grep -q 'No indexer definition no-such-definition'")
+
+          machine.succeed("systemctl restart prowlarr-configure.service")
+          assert len([a for a in prowlarr("applications") if a["name"] == "Radarr"]) == 1
+          assert len(prowlarr("notification")) == 1
 
       # The backup hook fetches the library list with the generated key.
       machine.succeed("mkdir -p /tmp/radarr-backup && OUTPUT_DIR=/tmp/radarr-backup ${pkgs.lib.getExe nodes.machine.selfhost.services.radarr.backup.package}")

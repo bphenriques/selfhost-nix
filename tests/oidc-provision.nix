@@ -1,4 +1,4 @@
-# Nix is the source of truth for OIDC clients: undeclared clients and credential dirs go, declared ones stay.
+# Nix is the source of truth for OIDC clients: undeclared clients and credential dirs go, declared ones stay, and the apps are restarted only by a rotation.
 { pkgs, common, ... }:
 pkgs.testers.runNixOSTest {
   name = "selfhost-oidc-provision";
@@ -102,6 +102,32 @@ pkgs.testers.runNixOSTest {
         machine.fail("test -e /var/lib/homelab-oidc/probe/rotate")
         assert len(json.loads(machine.succeed(secrets))) == 2
         assert consumer_pid() != pid, "the consumer was not restarted onto the new secret"
+
+    def provision_invocation():
+        return machine.succeed("systemctl show pocket-id-provision-client-probe.service -p InvocationID --value").strip()
+
+    with subtest("a provider restart re-runs provisioning but leaves the apps running"):
+        pid, invocation = consumer_pid(), provision_invocation()
+        machine.succeed(
+            "systemctl reset-failed pocket-id-provision-base.service pocket-id-provision-client-probe.service"
+            " && systemctl restart pocket-id.service"
+        )
+        machine.wait_until_succeeds(f"test \"$(systemctl show pocket-id-provision-client-probe.service -p InvocationID --value)\" != {invocation}")
+        machine.wait_for_unit("pocket-id-provision-client-probe.service")
+        assert consumer_pid() == pid, "a provider restart restarted the consumer"
+
+    with subtest("a lost secret is minted again without restarting the apps"):
+        pid = consumer_pid()
+        machine.succeed("rm /var/lib/homelab-oidc/probe/secret")
+        machine.succeed("systemctl reset-failed pocket-id-provision-client-probe.service && systemctl restart pocket-id-provision-client-probe.service")
+        machine.succeed("test -s /var/lib/homelab-oidc/probe/secret")
+        assert consumer_pid() == pid, "re-provisioning restarted the consumer"
+
+    with subtest("an app whose credentials are missing fails at start, not at the first login"):
+        machine.succeed("mv /var/lib/homelab-oidc/probe/secret /tmp/probe-secret")
+        machine.fail("systemctl restart probe-consumer.service")
+        machine.succeed("systemctl show probe-consumer.service -p AssertResult --value | grep -qx no")
+        machine.succeed("mv /tmp/probe-secret /var/lib/homelab-oidc/probe/secret && systemctl start probe-consumer.service")
 
     with subtest("a failed rotation leaves the secret in place and the consumer running"):
         current, pid = machine.succeed("cat /var/lib/homelab-oidc/probe/secret"), consumer_pid()

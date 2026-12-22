@@ -58,4 +58,8 @@ assert lib.assertMsg (tierAssertionFires {
 assert lib.assertMsg (tierAssertionFires {
   fullAccessSubnet = "10.100.0.0/16";
 }) "a block wider than clientSubnet was accepted";
+# The peers are a drop-in on networkd's netdev, so any other network backend is refused up front.
+assert lib.assertMsg (lib.any (a: !a.assertion && lib.hasInfix "systemd-networkd" a.message)
+  (evalConfig { selfhost.apps.wireguard = server; }).assertions
+) "a host without networkd was accepted";
 pkgs.runCommand "selfhost-wireguard-eval" { } "touch $out"

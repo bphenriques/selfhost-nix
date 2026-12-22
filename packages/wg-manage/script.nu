@@ -23,8 +23,8 @@ def save_peers [peers: list] {
   mv -f $tmp $cfg.peersFile
 }
 
-# Full sync of the peer file onto the interface. Under networkd the peers live in a netdev drop-in, so
-# networkd itself re-applies them whenever it restarts instead of replacing them with none.
+# Full sync of the peer file onto the interface. The peers live in a netdev drop-in, so networkd itself
+# re-applies them whenever it restarts instead of replacing them with none.
 def sync_peers [] {
   let peers = (load_peers)
   # Fails closed: a hand-written peer without one would connect on Curve25519 alone.
@@ -32,26 +32,17 @@ def sync_peers [] {
   if ($bare | is-not-empty) {
     error make {msg: $"No preshared key for ($bare | str join ', '): remove each and add it again"}
   }
-  if $cfg.peersDropIn != null {
-    let body = (
-      $peers
-      | each {|p| $"[WireGuardPeer]\nPublicKey=($p.publicKey)\nPresharedKey=($p.presharedKey)\nAllowedIPs=($p.ip)/32\n" }
-      | str join "\n"
-    )
-    # It carries the preshared keys, and networkd reads it as systemd-network.
-    let tmp = $"($cfg.peersDropIn).tmp"
-    ^install -m 0640 -g systemd-network /dev/null $tmp
-    $body | save -f $tmp
-    mv -f $tmp $cfg.peersDropIn
-    networkctl reload
-  } else {
-    let live = (try { wg show $cfg.interface peers | lines | where {|l| $l != "" } } catch { [] })
-    for p in $peers {
-      $p.presharedKey | wg set $cfg.interface peer $p.publicKey preshared-key /dev/stdin allowed-ips $"($p.ip)/32"
-    }
-    let keys = ($peers | get -o publicKey)
-    for k in $live { if $k not-in $keys { wg set $cfg.interface peer $k remove } }
-  }
+  let body = (
+    $peers
+    | each {|p| $"[WireGuardPeer]\nPublicKey=($p.publicKey)\nPresharedKey=($p.presharedKey)\nAllowedIPs=($p.ip)/32\n" }
+    | str join "\n"
+  )
+  # It carries the preshared keys, and networkd reads it as systemd-network.
+  let tmp = $"($cfg.peersDropIn).tmp"
+  ^install -m 0640 -g systemd-network /dev/null $tmp
+  $body | save -f $tmp
+  mv -f $tmp $cfg.peersDropIn
+  networkctl reload
 }
 
 def ip_to_int [ip: string] {
@@ -169,7 +160,7 @@ def "main status" [] {
   let peers = (load_peers)
   # Live but unregistered means a hand-run `wg set` or a peer file restored from an older backup.
   let stray = ($dump | columns | where {|k| $k not-in ($peers | get -o publicKey) })
-  if ($stray | is-not-empty) { print -e $"Live but unregistered, apply drops them: ($stray | str join ', ')" }
+  if ($stray | is-not-empty) { print -e $"Live but unregistered, a networkd restart drops them: ($stray | str join ', ')" }
   if ($peers | is-empty) { print "No peers"; return }
   let now = ((date now | into int) // 1_000_000_000)
   $peers | each {|p|

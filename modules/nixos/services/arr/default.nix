@@ -1,4 +1,4 @@
-# The *arr apps: radarr and sonarr share the media-arr builder, prowlarr is wiring only. No acquisition config.
+# The *arr apps: radarr and sonarr share the media-arr builder, prowlarr links them. No acquisition config.
 {
   imports = [
     (import ./media-arr.nix {
@@ -14,6 +14,7 @@
         file = "movies.json";
       };
       unmonitorDeletedField = "autoUnmonitorPreviouslyDownloadedMovies";
+      categoryField = "movieCategory";
       defaultExporterPort = 9710;
     })
     (import ./media-arr.nix {
@@ -29,6 +30,7 @@
         file = "series.json";
       };
       unmonitorDeletedField = "autoUnmonitorPreviouslyDownloadedEpisodes";
+      categoryField = "tvCategory";
       defaultExporterPort = 9709;
     })
     ./prowlarr.nix

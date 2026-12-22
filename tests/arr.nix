@@ -1,4 +1,4 @@
-# arr apps (eval): wiring, reconcile unit, API-key secret, backup hook and failure task, and no acquisition config.
+# arr apps (eval): wiring, reconcile units, API-key secrets, backup hook and failure tasks, and no acquisition config.
 { pkgs, evalConfig }:
 let
   inherit (pkgs) lib;
@@ -28,6 +28,25 @@ let
     selfhost.monitoring.enable = true;
   };
 
+  # The local Transmission links itself into each *arr, unless a client of that name is declared.
+  linked = evalConfig {
+    selfhost.apps = {
+      transmission.enable = true;
+      sonarr.enable = true;
+      radarr = {
+        enable = true;
+        downloadClients = [
+          {
+            name = "Transmission";
+            implementation = "Transmission";
+            protocol = "torrent";
+          }
+        ];
+      };
+    };
+  };
+  waitsForTransmission = c: name: lib.elem "transmission.service" c.systemd.services."${name}-configure".after;
+
   svc = cfg.selfhost.services;
   units = cfg.systemd.services;
   exporters = cfg.services.prometheus.exporters;
@@ -49,9 +68,12 @@ assert lib.assertMsg (cfg.selfhost.runtimeSecrets ? "radarr-api-key") "radarr ap
 assert lib.assertMsg (cfg.selfhost.runtimeTemplates ? "radarr.env") "radarr env template missing";
 assert lib.assertMsg (cfg.selfhost.tasks ? "radarr-configure") "radarr failure-notify task missing";
 assert lib.assertMsg (svc.sonarr.healthcheck.path == "/ping") "sonarr not registered";
-# Prowlarr is wiring-only: registered, but no reconcile unit and no root-folder surface.
+# Prowlarr links the local *arrs, so its reconcile is handed their keys and fails loudly as a task.
 assert lib.assertMsg (svc ? prowlarr) "prowlarr not registered";
-assert lib.assertMsg (!(units ? "prowlarr-configure")) "prowlarr must not have a reconcile unit";
+assert lib.assertMsg
+  (lib.elem "radarr-api-key:${cfg.selfhost.apps.radarr.apiKeyFile}" units.prowlarr-configure.serviceConfig.LoadCredential)
+  "prowlarr reconcile is not handed the radarr key";
+assert lib.assertMsg (cfg.selfhost.tasks ? "prowlarr-configure") "prowlarr failure-notify task missing";
 assert lib.assertMsg (
   cfg.selfhost.apps.radarr.apiKeyFile == cfg.selfhost.runtimeSecrets."radarr-api-key".path
 ) "apiKeyFile should expose the secret path";
@@ -79,4 +101,9 @@ assert lib.assertMsg (lib.all (a: lib.elem a alerts) [
 ]) "arr health/queue alert rules missing";
 # Prowlarr imports nothing, so a queue alert there would never fire.
 assert lib.assertMsg (!(lib.elem "ProwlarrQueueStuck" alerts)) "prowlarr must not carry a queue alert";
+assert lib.assertMsg (waitsForTransmission linked "sonarr") "sonarr must link and wait for the local Transmission";
+assert lib.assertMsg (
+  !(waitsForTransmission linked "radarr")
+) "a declared Transmission client must replace the linked one";
+assert lib.assertMsg (!(waitsForTransmission cfg "sonarr")) "no Transmission app, nothing to link";
 pkgs.runCommand "selfhost-arr-eval" { } "touch $out"

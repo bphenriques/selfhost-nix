@@ -8,17 +8,15 @@ let
   cfg = config.selfhost;
   wg = cfg.apps.wireguard;
 
-  # The server key must exist before whichever backend creates wg0, so keygen anchors on it.
-  ifaceBackend =
-    if config.networking.wireguard.useNetworkd then "systemd-networkd.service" else "wireguard-${wg.interface}.service";
+  # The server key must exist before networkd creates wg0, so keygen anchors on it.
+  ifaceBackend = "systemd-networkd.service";
 
   dataDir = "/var/lib/wireguard";
   serverKeyFile = "${dataDir}/server/private.key";
   serverPubKeyFile = "${dataDir}/server/public.key";
   peersFile = "${dataDir}/peers.json";
 
-  # Under networkd the peers are a runtime drop-in on its netdev, named as nixpkgs names it.
-  useNetworkd = config.networking.wireguard.useNetworkd;
+  # The peers are a runtime drop-in on networkd's netdev, named as nixpkgs names it.
   netdevName = "40-${wg.interface}";
   peersDropInDir = "/run/systemd/network/${netdevName}.netdev.d";
 
@@ -115,7 +113,7 @@ let
         restricted = lib.concatStringsSep "," allowedIPsRestricted;
       };
       inherit peersFile;
-      peersDropIn = if useNetworkd then "${peersDropInDir}/peers.conf" else null;
+      peersDropIn = "${peersDropInDir}/peers.conf";
     }
   );
 
@@ -229,7 +227,11 @@ in
             message = "selfhost.apps.wireguard.fullAccessSubnet (${toString wg.fullAccessSubnet}) must be a block within clientSubnet (${wg.clientSubnet}); a device's tier is its address, so an address outside the client subnet is one nothing routes.";
           }
           {
-            assertion = !useNetworkd || config.systemd.network.netdevs ? ${netdevName};
+            assertion = config.networking.wireguard.useNetworkd;
+            message = "selfhost.apps.wireguard needs systemd-networkd (networking.useNetworkd): its peers are a drop-in on networkd's netdev.";
+          }
+          {
+            assertion = config.networking.wireguard.useNetworkd -> config.systemd.network.netdevs ? ${netdevName};
             message = "selfhost.apps.wireguard: no systemd.network.netdevs.${netdevName}, so the peers drop-in would attach to nothing. nixpkgs renamed the WireGuard netdev; update netdevName.";
           }
         ];
@@ -284,8 +286,8 @@ in
         systemd.tmpfiles.rules = [
           "d ${dataDir} 0700 root root -"
           "d ${dataDir}/server 0700 root root -"
-        ]
-        ++ lib.optional useNetworkd "d ${peersDropInDir} 0755 root root -";
+          "d ${peersDropInDir} 0755 root root -"
+        ];
 
         systemd.services.wireguard-keygen = {
           description = "WireGuard keygen";
@@ -347,7 +349,7 @@ in
             ProtectKernelTunables = true;
             ProtectControlGroups = true;
             RestrictSUIDSGID = true;
-            ReadWritePaths = lib.optional useNetworkd peersDropInDir;
+            ReadWritePaths = [ peersDropInDir ];
           };
           script = "wg-manage apply";
         };

@@ -35,8 +35,8 @@ def ensure_root_folders [] {
   }
 }
 
-# Generic over the implementation: fetch the client's own schema, fill the caller-supplied fields by name,
-# and upsert. Protocol and implementation are the caller's: no torrent/Transmission assumption.
+# Generic over the implementation: fill the caller-supplied fields by name and upsert. Protocol and implementation
+# are the caller's: no torrent/Transmission assumption. Only declared clients and their supplied fields are ours.
 def ensure_download_clients [] {
   let clients = $config | get -o downloadClients | default []
   if ($clients | is-empty) { return }
@@ -45,44 +45,26 @@ def ensure_download_clients [] {
   if $existing.status != 200 { error make {msg: $"Failed to list download clients: ($existing.status) - ($existing.body)"} }
   let schemas = http get $"($base_url)/api/v3/downloadclient/schema" --headers $headers --full --allow-errors
   if $schemas.status != 200 { error make {msg: $"Failed to list download-client schemas: ($schemas.status)"} }
-  let managed = $clients | get name
   for client in $clients {
     let schema = $schemas.body | where implementation == $client.implementation | get 0?
     if $schema == null { error make {msg: $"Download-client schema not found: ($client.implementation)"} }
     let supplied = $client | get -o fields | default {}
-    let fields = $schema.fields | each {|f| if ($f.name in ($supplied | columns)) { $f | upsert value ($supplied | get $f.name) } else { $f } }
-    let base = {
-      name: $client.name
-      enable: true
-      protocol: $client.protocol
-      priority: 1
-      removeCompletedDownloads: true
-      removeFailedDownloads: true
-      fields: $fields
-      implementation: $schema.implementation
-      implementationName: $schema.implementationName
-      configContract: $schema.configContract
-    }
     let found = $existing.body | default [] | where name == $client.name | get 0?
+    # Onto what the app holds, so priority, tags and fields set in its UI survive.
+    let base = if $found == null { $schema | merge {priority: 1, removeCompletedDownloads: true, removeFailedDownloads: true} } else { $found }
+    let fields = $base.fields | each {|f| if ($f.name in ($supplied | columns)) { $f | upsert value ($supplied | get $f.name) } else { $f } }
+    let payload = $base | merge {name: $client.name, enable: true, protocol: $client.protocol, fields: $fields}
     # The *arr connection-tests a download client on save (forceSave does not skip it), so the client must be
     # reachable here: order this reconcile after its service via the app's `configureAfter`.
     if $found == null {
-      let r = http post $"($base_url)/api/v3/downloadclient" $base --headers $headers --content-type application/json --full --allow-errors
+      let r = http post $"($base_url)/api/v3/downloadclient" $payload --headers $headers --content-type application/json --full --allow-errors
       if $r.status not-in [200, 201] { error make {msg: $"Failed to create download client ($client.name): ($r.status) - ($r.body)"} }
       print $"  Created download client: ($client.name)"
     } else {
-      let r = http put $"($base_url)/api/v3/downloadclient/($found.id)" ($base | merge { id: $found.id }) --headers $headers --content-type application/json --full --allow-errors
+      let r = http put $"($base_url)/api/v3/downloadclient/($found.id)" $payload --headers $headers --content-type application/json --full --allow-errors
       if $r.status != 202 { error make {msg: $"Failed to update download client ($client.name): ($r.status) - ($r.body)"} }
       print $"  Updated download client: ($client.name)"
     }
-  }
-  # Disable managed-implementation clients we no longer declare, so a removed client stops being used.
-  let impls = $clients | get implementation | uniq
-  let stale = $existing.body | default [] | where implementation in $impls | where name not-in $managed | where enable == true
-  for client in $stale {
-    let r = http put $"($base_url)/api/v3/downloadclient/($client.id)" ($client | merge { enable: false }) --headers $headers --content-type application/json --full --allow-errors
-    if $r.status != 202 { error make {msg: $"Failed to disable stale download client ($client.name): ($r.status) - ($r.body)"} }
-    print $"  Disabled stale download client: ($client.name)"
   }
 }
 

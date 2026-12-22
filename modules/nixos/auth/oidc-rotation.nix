@@ -12,6 +12,11 @@ let
   prefix = oidcCfg.systemd.clientProvisionUnitPrefix; # provider-agnostic unit name, set by the provider
   clientNames = lib.attrNames oidcCfg.clients;
   hasRotation = options.selfhost.auth.oidc.systemd.clientProvisionUnitPrefix.isDefined && clientNames != [ ];
+  consumerCases = lib.concatStrings (
+    lib.mapAttrsToList (
+      name: client: "          ${lib.escapeShellArg name}) echo ${lib.escapeShellArgs client.systemd.dependentServices} ;;\n"
+    ) oidcCfg.clients
+  );
 
   oidc-rotate = pkgs.writeShellApplication {
     name = "oidc-rotate";
@@ -20,22 +25,28 @@ let
       pkgs.coreutils
     ];
     text = ''
-      # oidc-rotate [<client>]: rotate one client, or all when no argument is given.
-      rotate_one() {
-        local c="$1"
-        echo "Rotating OIDC client secret: $c"
-        touch "${oidcCfg.credentials.dir}/$c/rotate"   # the provisioner mints a new secret, then removes it
-        # Mint alone, so a failure leaves the consumers running; only then restart them onto the new secret.
-        systemctl restart --job-mode=ignore-dependencies "${prefix}$c.service"
-        read -ra consumers <<<"$(systemctl show --property=RequiredBy --value "${prefix}$c.service")"
-        if [ "''${#consumers[@]}" -gt 0 ]; then systemctl try-restart "''${consumers[@]}"; fi
-      }
-      if [ "$#" -eq 0 ]; then
-        # shellcheck disable=SC2043  # the client list is generated and may have one or many entries
-        for c in ${lib.escapeShellArgs clientNames}; do rotate_one "$c"; done
-      else
-        rotate_one "$1"
-      fi
+            # Each client's consumers, from config: they only want their provisioning, so systemd lists no RequiredBy.
+            consumers_of() {
+              case "$1" in
+      ${consumerCases}        esac
+            }
+
+            # oidc-rotate [<client>]: rotate one client, or all when no argument is given.
+            rotate_one() {
+              local c="$1"
+              echo "Rotating OIDC client secret: $c"
+              touch "${oidcCfg.credentials.dir}/$c/rotate"   # the provisioner mints a new secret, then removes it
+              # Mint alone, so a failure leaves the consumers running; only then restart them onto the new secret.
+              systemctl restart --job-mode=ignore-dependencies "${prefix}$c.service"
+              read -ra consumers <<<"$(consumers_of "$c")"
+              if [ "''${#consumers[@]}" -gt 0 ]; then systemctl try-restart "''${consumers[@]}"; fi
+            }
+            if [ "$#" -eq 0 ]; then
+              # shellcheck disable=SC2043  # the client list is generated and may have one or many entries
+              for c in ${lib.escapeShellArgs clientNames}; do rotate_one "$c"; done
+            else
+              rotate_one "$1"
+            fi
     '';
   };
 in

@@ -1,4 +1,4 @@
-# Builder for Radarr/Sonarr: framework wiring plus an idempotent reconcile. Indexers and quality profiles are acquisition, left to the consumer.
+# Builder for Radarr/Sonarr: framework wiring plus an idempotent reconcile. Quality profiles are acquisition, left to the consumer.
 {
   name,
   displayName,
@@ -9,6 +9,7 @@
   notifyTags,
   backupResource, # { path = "movie"|"series"; file = "movies.json"; }: the library list to snapshot
   unmonitorDeletedField, # mediamanagement key for "unmonitor deleted"; differs per arr
+  categoryField, # Transmission download-client field naming the category; differs per arr
   defaultExporterPort,
 }:
 {
@@ -29,6 +30,23 @@ let
 
   notifyEnabled = serviceCfg.integrations.notify.enable && serviceCfg.integrations.notify.topic != null;
 
+  # The local Transmission app links itself; a declared client of the same name wins.
+  transmissionClient =
+    lib.optional (cfg.apps.transmission.enable && !lib.any (c: c.name == "Transmission") app.downloadClients)
+      {
+        name = "Transmission";
+        implementation = "Transmission";
+        protocol = "torrent";
+        fields = {
+          inherit (cfg.services.transmission) host port;
+          urlBase = config.services.transmission.settings.rpc-url or "/transmission/";
+          ${categoryField} = name;
+        };
+      };
+  downloadClients = app.downloadClients ++ transmissionClient;
+  # The *arr connection-tests a client on save, so the reconcile waits for it.
+  clientUnits = app.configureAfter ++ lib.optional (transmissionClient != [ ]) "transmission.service";
+
   configJson = pkgs.writeText "${name}-arr-config.json" (
     builtins.toJSON (
       {
@@ -40,7 +58,7 @@ let
             protocol
             fields
             ;
-        }) app.downloadClients;
+        }) downloadClients;
       }
       // lib.optionalAttrs (app.delayProfile != null) { inherit (app) delayProfile; }
       // {
@@ -69,7 +87,7 @@ in
       readOnly = true;
       default = cfg.runtimeSecrets.${apiKeySecret}.path;
       defaultText = lib.literalMD "the generated API-key secret path";
-      description = "Path to ${displayName}'s generated API key, for consumer reconcilers (e.g. Prowlarr sync, recyclarr).";
+      description = "Path to ${displayName}'s generated API key, for a consumer reconciler (e.g. recyclarr).";
     };
 
     exporterPort = lib.mkOption {
@@ -95,7 +113,7 @@ in
 
     downloadClients = lib.mkOption {
       default = [ ];
-      description = "Download clients to register. The framework applies them via the *arr schema; it ships none and assumes no protocol.";
+      description = "Download clients to register, by name; others set in ${displayName} are left alone. With `apps.transmission.enable`, a \"Transmission\" client is added unless one is declared here.";
       type = lib.types.listOf (
         lib.types.submodule {
           options = {
@@ -182,8 +200,8 @@ in
     configureAfter = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ ];
-      example = [ "transmission.service" ];
-      description = "Extra units the reconcile must start after and want. ${displayName} connection-tests a download client on save, so order this after the client's service (e.g. your torrent/usenet daemon).";
+      example = [ "sabnzbd.service" ];
+      description = "Extra units the reconcile must start after and want. ${displayName} connection-tests a download client on save, so order this after a declared client's service. The linked Transmission is ordered already.";
     };
   };
 
@@ -323,10 +341,10 @@ in
       after = [
         "${name}.service"
       ]
-      ++ app.configureAfter
+      ++ clientUnits
       ++ lib.optionals notifyEnabled cfg.notify.provisioningUnits;
       requires = [ "${name}.service" ];
-      wants = app.configureAfter ++ lib.optionals notifyEnabled cfg.notify.provisioningUnits;
+      wants = clientUnits ++ lib.optionals notifyEnabled cfg.notify.provisioningUnits;
       partOf = [ "${name}.service" ];
       restartTriggers = [
         configJson

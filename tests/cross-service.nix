@@ -10,6 +10,8 @@ let
     { config, pkgs, ... }:
     {
       networking.nftables.enable = true; # WireGuard's access table
+      networking.useNetworkd = true; # WireGuard's peers are a networkd drop-in
+      networking.useHostResolvConf = false; # the eval base is a container, which networkd's resolved refuses
       selfhost = {
         ingress = {
           traefik.enable = true;

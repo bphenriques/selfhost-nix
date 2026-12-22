@@ -42,7 +42,11 @@ let
 
   # Host config an app asserts but leaves to the host.
   hostConfig = {
-    wireguard.networking.nftables.enable = true;
+    wireguard.networking = {
+      nftables.enable = true;
+      useNetworkd = true;
+      useHostResolvConf = false; # the eval base is a container, which networkd's resolved refuses
+    };
     seerr.selfhost.apps.jellyfin.enable = true;
   };
 

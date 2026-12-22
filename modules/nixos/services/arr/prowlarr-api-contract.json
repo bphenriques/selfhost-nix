@@ -1,0 +1,31 @@
+{
+  "_comment": "Requests prowlarr-configure.nu sends, checked at build against openapi.json in the packaged Prowlarr's source (api-contract-check). Keep in sync when editing it.",
+  "sends": {
+    "get /api/v1/system/status": [],
+    "get /api/v1/applications": [],
+    "get /api/v1/applications/schema": [],
+    "post /api/v1/applications": ["name", "syncLevel", "fields", "tags", "implementation", "implementationName", "configContract"],
+    "put /api/v1/applications/{id}": ["id", "name", "syncLevel", "fields", "tags", "implementation", "implementationName", "configContract"],
+    "get /api/v1/notification": [],
+    "get /api/v1/notification/schema": [],
+    "post /api/v1/notification": [
+      "name", "fields", "implementation", "implementationName", "configContract", "onHealthIssue", "onHealthRestored",
+      "onGrab", "onApplicationUpdate"
+    ],
+    "put /api/v1/notification/{id}": [
+      "id", "name", "fields", "implementation", "implementationName", "configContract", "onHealthIssue",
+      "onHealthRestored", "onGrab", "onApplicationUpdate"
+    ],
+    "get /api/v1/indexer": [],
+    "get /api/v1/indexer/schema": [],
+    "get /api/v1/appprofile": [],
+    "post /api/v1/indexer": [
+      "name", "enable", "appProfileId", "tags", "definitionName", "fields", "implementation", "implementationName",
+      "configContract"
+    ],
+    "post /api/v1/command": ["name", "forceSync"]
+  },
+  "undocumented": {
+    "post /api/v1/command": ["forceSync"]
+  }
+}

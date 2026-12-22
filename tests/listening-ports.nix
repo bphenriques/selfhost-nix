@@ -5,6 +5,11 @@ let
   stub = "/run/secrets/stub";
 
   cfg = evalConfig {
+    # WireGuard needs networkd, whose resolved refuses the container eval base's host resolv.conf.
+    networking = {
+      useNetworkd = true;
+      useHostResolvConf = false;
+    };
     users.users.ada = {
       isNormalUser = true;
       uid = 4000;
