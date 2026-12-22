@@ -16,3 +16,9 @@ $ sudo -u radicale git log -- collection-root/<owner>/<collection>/<item>.ics
 $ sudo -u radicale git checkout <commit>^ -- collection-root/<owner>/<collection>/<item>.ics
 $ sudo -u radicale git commit -m "Restore <item>"
 ```
+
+A backup holds the collections folder as files. To restore all of it:
+
+```console
+$ sudo cp -a <snapshot>/extras/radicale/. /var/lib/radicale/collections/
+```

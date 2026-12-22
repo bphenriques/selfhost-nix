@@ -7,14 +7,8 @@ let
   posixUsers = lib.filterAttrs (_: u: u.unixAccount.enable) cfg.users;
   unpinnedUids = lib.attrNames (lib.filterAttrs (_: u: u.unixAccount.uid == null) posixUsers);
 
-  baseUserModule = { name, config, ... }: {
+  baseUserModule = { config, ... }: {
     options = {
-      username = lib.mkOption {
-        type = lib.types.str;
-        default = name;
-        defaultText = lib.literalMD "the attribute name";
-        description = "Login name used by the services this user is enabled on.";
-      };
       email = lib.mkOption {
         type = lib.types.str;
         # Not enforced unique: guest/ad-hoc users may share placeholder emails.

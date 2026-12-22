@@ -14,8 +14,8 @@ let
   enabledUsers = lib.filterAttrs (_: u: u.auth.oidc.enable) config.selfhost.users;
   usersFile = pkgs.writeText "miniflux-users.json" (
     builtins.toJSON (
-      lib.mapAttrsToList (_: u: {
-        inherit (u) username;
+      lib.mapAttrsToList (username: u: {
+        inherit username;
         settings = u.services.miniflux.settings;
       }) enabledUsers
     )
@@ -45,7 +45,7 @@ in
       };
 
       # Bootstrap admin: auto-generated random password (root-readable), rarely used since login is OIDC.
-      runtimeSecrets.miniflux-admin-password.restartUnits = [
+      runtimeSecrets.miniflux-admin-password.requiredBy = [
         "miniflux.service"
         "miniflux-configure.service"
       ];

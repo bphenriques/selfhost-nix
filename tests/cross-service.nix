@@ -33,6 +33,10 @@ let
         # Alertmanager throws until one is pointed at it.
         notify.topics.ops.public = false;
         services.alertmanager.integrations.notify.topic = "ops";
+        # Presentation is the consumer's: what a framework entry shows must take an override.
+        services.prometheus.displayName = "Metrics";
+        services.alertmanager.meta.description = "Alerts";
+        auth.oidc.provider.displayName = "SSO";
 
         monitoring = {
           enable = true;

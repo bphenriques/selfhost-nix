@@ -307,11 +307,11 @@ in
       runtimeSecrets.${apiKeySecret} = {
         # exportarr rejects anything outside `^[a-zA-Z0-9]{20,32}`; the 64-char default never starts it.
         bytes = 16;
-        restartUnits = [
+        requiredBy = [
           "${name}.service"
           "${name}-configure.service"
         ]
-        # restartUnits declares unit ordering, so naming an uninstantiated exporter leaves a stub unit.
+        # requiredBy declares unit ordering, so naming an uninstantiated exporter leaves a stub unit.
         ++ lib.optional serviceCfg.integrations.monitoring.enable "${exporterUnit}.service";
       };
       runtimeTemplates."${name}.env" = {

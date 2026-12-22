@@ -18,9 +18,9 @@ let
 
   usersConfigFile = pkgs.writeText "oidc-provision-users-config.json" (
     builtins.toJSON {
-      users = lib.mapAttrsToList (_: u: {
+      users = lib.mapAttrsToList (username: u: {
+        inherit username;
         inherit (u)
-          username
           email
           firstName
           lastName
@@ -99,7 +99,7 @@ in
       };
 
       auth.oidc.provider = {
-        displayName = "Pocket-ID";
+        displayName = lib.mkDefault "Pocket-ID";
         internalName = "PocketID";
         issuerUrl = serviceCfg.publicUrl;
         signingAlgorithm = lib.mkDefault "RS256"; # what Pocket-ID generates; `pocket-id key-rotate --alg` changes it
@@ -118,11 +118,11 @@ in
         pocket-id-encryption-key = {
           owner = config.services.pocket-id.user;
           onMissing.generateOnce = config.services.pocket-id.dataDir;
-          restartUnits = [ "pocket-id.service" ];
+          requiredBy = [ "pocket-id.service" ];
         };
         pocket-id-api-key = {
           owner = config.services.pocket-id.user;
-          restartUnits = [ "pocket-id.service" ];
+          requiredBy = [ "pocket-id.service" ];
         };
       };
     };

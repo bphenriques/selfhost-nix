@@ -13,7 +13,12 @@ let
   enabledUsers = lib.filterAttrs (_: u: u.services.gitea.enable) config.selfhost.users;
 
   userListFile = pkgs.writeText "gitea-users.json" (
-    builtins.toJSON (lib.mapAttrsToList (_: u: { inherit (u) username email; }) enabledUsers)
+    builtins.toJSON (
+      lib.mapAttrsToList (username: u: {
+        inherit username;
+        inherit (u) email;
+      }) enabledUsers
+    )
   );
 
   gitea-configure = pkgs.writers.writeNuBin "gitea-configure" {
@@ -98,7 +103,7 @@ in
       # Break-glass admin, applied when the file changes, so regenerating a lost file is safe.
       runtimeSecrets.gitea-admin-password = {
         owner = "gitea";
-        restartUnits = [ "gitea-configure.service" ];
+        requiredBy = [ "gitea-configure.service" ];
       };
     };
 

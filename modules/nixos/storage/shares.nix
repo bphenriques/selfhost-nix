@@ -261,7 +261,7 @@ in
           pname: _p:
           lib.nameValuePair "smb-password-${pname}" {
             bytes = 12; # typed into a device by hand
-            restartUnits = [ "homelab-smb-passwords.service" ];
+            requiredBy = [ "homelab-smb-passwords.service" ];
           }
         )
         (

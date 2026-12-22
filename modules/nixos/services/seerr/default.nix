@@ -58,8 +58,8 @@ let
       };
       radarr = arrConfig "radarr" "Radarr";
       sonarr = arrConfig "sonarr" "Sonarr";
-      users = lib.mapAttrsToList (_: u: {
-        inherit (u) username;
+      users = lib.mapAttrsToList (username: u: {
+        inherit username;
         inherit (u.services.seerr.permissions) autoApprove advancedRequests viewRecentlyAdded;
       }) seerrUsers;
       notification =
@@ -140,14 +140,14 @@ in
       };
 
       runtimeSecrets = {
-        seerr-api-key.restartUnits = [
+        seerr-api-key.requiredBy = [
           "seerr.service"
           "seerr-configure.service"
         ];
-        jellyfin-admin-password.restartUnits = [ "seerr-configure.service" ];
+        jellyfin-admin-password.requiredBy = [ "seerr-configure.service" ];
       }
       // lib.genAttrs (map (name: "${name}-api-key") localArrs) (_: {
-        restartUnits = [ "seerr-configure.service" ];
+        requiredBy = [ "seerr-configure.service" ];
       });
 
       runtimeTemplates."seerr.env" = {

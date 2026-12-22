@@ -61,7 +61,7 @@ A mismatch warns at evaluation, and `selfhost.enableNixpkgsReleaseCheck = false`
 ```bash
 nix fmt                                                 # format + lint (treefmt)
 nix build -L .#checks.x86_64-linux.app-radicale-eval    # eval one app (app-<name>-eval)
-nix build -L .#checks.x86_64-linux.vm-core              # run a single VM test
+nix build -L .#checks.x86_64-linux.vm-ntfy              # run a single VM test
 nix flake check -L                                      # everything, VM tests included (Linux + KVM)
 nix build .#docs                                        # docs site → result/index.html
 ```

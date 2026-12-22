@@ -28,9 +28,9 @@ in
     ];
 
     selfhost.services.alertmanager = {
-      displayName = "Alertmanager";
-      meta.homepage = "https://github.com/prometheus/alertmanager";
-      meta.description = "Alert Routing";
+      displayName = lib.mkDefault "Alertmanager";
+      meta.homepage = lib.mkDefault "https://github.com/prometheus/alertmanager";
+      meta.description = lib.mkDefault "Alert Routing";
       meta.category = lib.mkDefault "monitoring";
       inherit (config.services.prometheus.alertmanager) port;
       healthcheck.path = "/-/healthy";

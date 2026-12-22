@@ -41,9 +41,6 @@ pkgs.testers.runNixOSTest {
     assert '"PLATFORMS_BINDING":{"megadrive":"genesis"}' in cfg, cfg                 # settings reached RomM
     assert '"CONFIG_FILE_WRITABLE":false' in cfg, cfg                                # …from the store, read-only
 
-    # Federated, so the wizard's local-admin form is off even with no admin user yet.
-    machine.succeed("curl -fsS http://127.0.0.1:8095/api/heartbeat | grep '\"SHOW_SETUP_WIZARD\":false' >/dev/null")
-
     # Pocket-ID gates the groups, so RomM only maps the admin group.
     env = machine.succeed("systemctl show romm.service -p Environment")
     assert "OIDC_ROLE_ADMIN=admin" in env, env

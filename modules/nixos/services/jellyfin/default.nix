@@ -26,10 +26,10 @@ let
         LocalNetworkAddresses = [ serviceCfg.host ];
         KnownProxies = [ "127.0.0.1" ];
       };
-      users = lib.mapAttrsToList (_: u: {
-        inherit (u) username;
+      users = lib.mapAttrsToList (username: u: {
+        inherit username;
         # A credential name, since the reconcile runs unprivileged and reads only what it is handed.
-        passwordCredential = if u.services.jellyfin.passwordFile == null then null else "password-${u.username}";
+        passwordCredential = if u.services.jellyfin.passwordFile == null then null else "password-${username}";
         policy = app.defaultPolicy // u.services.jellyfin.policy;
       }) enabledUsers;
     }
@@ -159,7 +159,7 @@ in
       };
 
       # Never reconciled after the wizard, so a lost file fails loudly. Restore it or reset the password in Jellyfin.
-      runtimeSecrets.jellyfin-admin-password.restartUnits = [ "jellyfin-configure.service" ];
+      runtimeSecrets.jellyfin-admin-password.requiredBy = [ "jellyfin-configure.service" ];
     };
 
     services.jellyfin.enable = true;
@@ -185,7 +185,7 @@ in
         LoadCredential = [
           "admin-password:${config.selfhost.runtimeSecrets.jellyfin-admin-password.path}"
         ]
-        ++ lib.mapAttrsToList (_: u: "password-${u.username}:${u.services.jellyfin.passwordFile}") (
+        ++ lib.mapAttrsToList (username: u: "password-${username}:${u.services.jellyfin.passwordFile}") (
           lib.filterAttrs (_: u: u.services.jellyfin.passwordFile != null) enabledUsers
         );
         Restart = "on-failure";

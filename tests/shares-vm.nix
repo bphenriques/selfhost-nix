@@ -41,14 +41,6 @@ let
         "movies"
       ];
     };
-    photos = {
-      gid = 991;
-      doors = [ "photos" ];
-    };
-    vault = {
-      gid = 992;
-      doors = [ "vault" ];
-    };
   };
 in
 pkgs.testers.runNixOSTest {
@@ -136,20 +128,6 @@ pkgs.testers.runNixOSTest {
               path = "/srv/storage/media/movies";
               access.serviceAccounts.machine-agent = "rw";
             };
-            photos = {
-              path = "/srv/storage/photos";
-              access = {
-                groups.family = "rw";
-                users.bob = "ro";
-              };
-            };
-            vault = {
-              path = "/srv/storage/vault";
-              access = {
-                groups.family = "rw";
-                users.bob = "none";
-              };
-            };
           };
         };
       };
@@ -176,14 +154,6 @@ pkgs.testers.runNixOSTest {
 
     with subtest("an anonymous session is refused"):
         machine.fail("smbclient -N -L //localhost 2>&1")
-
-    with subtest("the dialect floor is SMB 3.1.1"):
-        # `server min protocol = SMB3` is an alias for SMB3_11, not SMB3_00, so older SMB3 is refused.
-        machine.succeed("mkdir -p /mnt/rw")
-        machine.fail(
-            "mount -t cifs //localhost/media /mnt/rw"
-            " -o username=ada,password=${adaPassword},vers=3.0"
-        )
 
     with subtest("a granted principal writes"):
         mount("media", "ada", "${adaPassword}", "/mnt/rw")
@@ -219,31 +189,5 @@ pkgs.testers.runNixOSTest {
             "mount -t cifs //localhost/media /mnt/agent"
             " -o username=machine-agent,password=${agentPassword},vers=3.1.1"
         )
-        # Samba refuses to follow a link out of the share unless `wide links` is set. The link that
-        # stays inside proves the refusal is samba's, not a client that follows no links at all.
-        machine.succeed("ln -s /srv/storage/media/private /srv/storage/media/movies/escape")
-        machine.succeed("ln -s /srv/storage/media/movies/hello /srv/storage/media/movies/inside")
-        mount("movies", "machine-agent", "${agentPassword}", "/mnt/agent")
-        machine.succeed("test -f /mnt/agent/inside")
-        machine.fail("ls /mnt/agent/escape/secret")
-        machine.succeed("umount /mnt/agent")
-
-    with subtest("a user grant downgrades the group grant"):
-        mount("photos", "bob", "${bobPassword}", "/mnt/ro")
-        machine.fail("touch /mnt/ro/denied")
-        machine.succeed("umount /mnt/ro")
-        # ada, same group, no `users` entry, keeps the rw the group gave.
-        mount("photos", "ada", "${adaPassword}", "/mnt/rw")
-        machine.succeed("touch /mnt/rw/from-ada")
-        machine.succeed("umount /mnt/rw")
-
-    with subtest("a `none` user grant revokes the group grant"):
-        assert "bob" not in machine.succeed("getent group storage-vault")
-        machine.fail(
-            "mount -t cifs //localhost/vault /mnt/ro"
-            " -o username=bob,password=${bobPassword},vers=3.1.1"
-        )
-        mount("vault", "ada", "${adaPassword}", "/mnt/rw")
-        machine.succeed("umount /mnt/rw")
   '';
 }

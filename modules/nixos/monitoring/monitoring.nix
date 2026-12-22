@@ -248,9 +248,9 @@ in
       selfhost.internal.listeningPorts = exporterPorts;
 
       selfhost.services.prometheus = {
-        displayName = "Prometheus";
-        meta.homepage = "https://prometheus.io";
-        meta.description = "Metrics";
+        displayName = lib.mkDefault "Prometheus";
+        meta.homepage = lib.mkDefault "https://prometheus.io";
+        meta.description = lib.mkDefault "Metrics";
         meta.category = lib.mkDefault "monitoring";
         inherit (config.services.prometheus) port;
         healthcheck.path = "/-/healthy";

@@ -97,7 +97,7 @@ in
 
       runtimeSecrets = {
         # Upstream creates the superuser from it on first start; people sign in through the provider.
-        paperless-admin-password.restartUnits = [
+        paperless-admin-password.requiredBy = [
           "paperless-scheduler.service"
           "paperless-configure.service"
         ];
@@ -106,7 +106,7 @@ in
         name: _:
         lib.nameValuePair "paperless-password-${name}" {
           bytes = 32; # only ever copied into the client's own secrets
-          restartUnits = [ "paperless-configure.service" ];
+          requiredBy = [ "paperless-configure.service" ];
         }
       ) (lib.filterAttrs (name: a: a.services.paperless.passwordFile == defaultPasswordFile name) serviceAccounts);
 

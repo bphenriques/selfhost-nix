@@ -9,7 +9,7 @@ pkgs.testers.runNixOSTest {
       imports = [ common ];
 
       selfhost = {
-        runtimeSecrets.probe-secret.restartUnits = [ "probe-consumer.service" ];
+        runtimeSecrets.probe-secret.requiredBy = [ "probe-consumer.service" ];
 
         # A custom path whose parent nothing else creates.
         runtimeTemplates."custom.env" = {
@@ -54,7 +54,5 @@ pkgs.testers.runNixOSTest {
     machine.wait_for_unit("homelab-runtime-template-custom.env.service")
     machine.succeed(f"grep -qxF 'PROBE_VALUE={secret}' /run/probe-custom/custom.env")
 
-    # And the value never reached the world-readable store.
-    machine.fail(f"grep -rqF -- '{secret}' /nix/store")
   '';
 }

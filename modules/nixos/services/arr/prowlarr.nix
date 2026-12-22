@@ -159,7 +159,7 @@ in
         ${apiKeySecret} = {
           # exportarr rejects anything outside `^[a-zA-Z0-9]{20,32}`; the 64-char default never starts it.
           bytes = 16;
-          restartUnits = [
+          requiredBy = [
             "prowlarr.service"
             # Its key is embedded in every application it linked, so a rotation needs the forced re-sync.
             "prowlarr-configure.service"
@@ -168,7 +168,7 @@ in
         };
       }
       // lib.genAttrs (map (name: "${name}-api-key") (lib.attrNames linkedArrs)) (_: {
-        restartUnits = [ "prowlarr-configure.service" ];
+        requiredBy = [ "prowlarr-configure.service" ];
       });
       tasks.prowlarr-configure.systemdServices = [ "prowlarr-configure" ];
       runtimeTemplates."prowlarr.env" = {

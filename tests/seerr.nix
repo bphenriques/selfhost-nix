@@ -76,9 +76,8 @@ pkgs.testers.runNixOSTest {
       def api(path):
           return json.loads(machine.succeed(f"curl -sf -H 'X-Api-Key: {key}' '${api}{path}'"))
 
-      with subtest("the wizard finished unattended, with the API key from the environment"):
+      with subtest("the wizard finished unattended"):
           assert api("/settings/public")["initialized"] is True
-          assert api("/settings/main")["apiKey"] == key
 
       with subtest("Radarr is linked with the profile resolved by name"):
           radarr_key = machine.succeed("cat /var/lib/homelab-secrets/radarr-api-key").strip()

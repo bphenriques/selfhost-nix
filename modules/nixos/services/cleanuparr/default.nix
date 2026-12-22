@@ -103,10 +103,10 @@ in
 
       # Cleanuparr has no API key: the reconcile logs in as a real account, so one has to exist.
       runtimeSecrets = {
-        ${passwordSecret}.restartUnits = [ "cleanuparr-configure.service" ];
+        ${passwordSecret}.requiredBy = [ "cleanuparr-configure.service" ];
       }
       // lib.mapAttrs' (
-        name: _: lib.nameValuePair "${name}-api-key" { restartUnits = [ "cleanuparr-configure.service" ]; }
+        name: _: lib.nameValuePair "${name}-api-key" { requiredBy = [ "cleanuparr-configure.service" ]; }
       ) arrs;
 
       tasks."cleanuparr-configure".systemdServices = [ "cleanuparr-configure" ];

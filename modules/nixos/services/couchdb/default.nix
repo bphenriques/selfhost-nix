@@ -70,7 +70,7 @@ in
 
     # Plaintext in a tmpfs template, never the store; CouchDB hashes it into its own local.ini on first start.
     selfhost.runtimeSecrets = {
-      couchdb-admin-password.restartUnits = [
+      couchdb-admin-password.requiredBy = [
         "couchdb.service"
         "couchdb-configure.service"
       ];
@@ -79,7 +79,7 @@ in
       uname: _:
       lib.nameValuePair "couchdb-password-${uname}" {
         bytes = 12; # typed into a sync client by hand
-        restartUnits = [ "couchdb-configure.service" ];
+        requiredBy = [ "couchdb-configure.service" ];
       }
     ) enabledUsers;
 

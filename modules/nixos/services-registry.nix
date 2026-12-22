@@ -6,8 +6,8 @@ let
   knownGroups = selfhostLib.knownGroups cfg;
 
   # A container's unit is named for its backend, not the service, so the default follows suit.
-  ociContainers = config.virtualisation.oci-containers.containers or { };
-  ociBackend = config.virtualisation.oci-containers.backend or "podman";
+  ociContainers = config.virtualisation.oci-containers.containers;
+  ociBackend = config.virtualisation.oci-containers.backend;
 
   baseServiceModule =
     {

@@ -180,7 +180,7 @@ in
       runtimeSecrets.${apiKeySecret} = {
         # 32 hex chars: exportarr rejects anything outside `^[a-zA-Z0-9]{20,32}$`.
         bytes = 16;
-        restartUnits = [
+        requiredBy = [
           "bazarr.service"
           "bazarr-configure.service"
         ]

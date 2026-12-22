@@ -79,7 +79,7 @@ in
       # Never reconciled after sign-up, so a lost file fails loudly. Restore it or reset the password in Immich.
       runtimeSecrets.immich-admin-password = {
         owner = config.services.immich.user;
-        restartUnits = [ "immich-configure.service" ];
+        requiredBy = [ "immich-configure.service" ];
       };
     };
 

@@ -111,7 +111,8 @@ let
   runEval = path: import path { inherit pkgs evalConfig; };
 in
 {
-  vm-core = runTest ./core.nix;
+  vm-ntfy = runTest ./ntfy.nix;
+  vm-runtime-secrets = runTest ./runtime-secrets.nix;
   vm-monitoring = runTest ./monitoring.nix;
   vm-filebrowser-quantum = runTest ./filebrowser-quantum.nix;
   vm-filebrowser-quantum-selfhost = runTest ./filebrowser-quantum-selfhost.nix;
@@ -154,6 +155,7 @@ in
   ports-eval = runEval ./ports.nix;
   entry-defaults-eval = runEval ./entry-defaults.nix;
   ingress-eval = runEval ./ingress.nix;
+  service-accounts-eval = runEval ./service-accounts.nix;
   upstream-defaults-eval = import ./upstream-defaults.nix { inherit pkgs evalConfig bareConfig; };
   listening-ports-eval = runEval ./listening-ports.nix;
   oidc-rotation-eval = runEval ./oidc-rotation.nix;

@@ -118,11 +118,7 @@ in
       backup = {
         package = pkgs.writeShellApplication {
           name = "backup-radicale";
-          text = ''
-            export RADICALE_DATA="${dataDir}"
-            # shellcheck disable=SC1091
-            source ${./backup.sh}
-          '';
+          text = ''cp -a "${dataDir}/." "$OUTPUT_DIR/"'';
         };
         after = [ "radicale.service" ];
       };
@@ -178,7 +174,7 @@ in
           name = "radicale-password-${uname}";
           value = {
             bytes = 12; # a person types this into a calendar app
-            restartUnits = [ "radicale-configure.service" ];
+            requiredBy = [ "radicale-configure.service" ];
           };
         }) enabledUsernames
       )
@@ -188,7 +184,7 @@ in
             name: _:
             lib.nameValuePair "radicale-password-${name}" {
               bytes = 32; # only ever copied into the client's own secrets
-              restartUnits = [ "radicale-configure.service" ];
+              requiredBy = [ "radicale-configure.service" ];
             }
           )
           (

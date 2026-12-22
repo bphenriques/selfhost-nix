@@ -195,6 +195,10 @@ assert lib.assertMsg ((share "vault")."valid users" == "ada") "`none` should rev
 assert lib.assertMsg (!((share "vault") ? "read list")) "no ro principal should mean no read list";
 assert lib.assertMsg ((share "archive")."valid users" == "ada bob") "both group members should be admitted";
 assert lib.assertMsg ((share "archive")."read list" == "bob") "the most permissive of several groups should win";
+assert lib.assertMsg ((share "boost")."read list" == "ada") "a user grant should upgrade past the group level";
+assert lib.assertMsg (
+  (share "home-bob")."valid users" == "bob"
+) "nothing should be implicit, not even for the admin group";
 assert lib.assertMsg (
   cfg.selfhost.storage.shares.smb.shares.media.resolvedAccess == {
     ada = "rw";

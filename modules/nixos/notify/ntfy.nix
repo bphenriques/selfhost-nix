@@ -98,12 +98,12 @@ in
         assertion = shadowedPublishers == [ ];
         message = "Remote publishers shadow a local service/task publisher of the same name: ${toString shadowedPublishers}";
       }
-      {
-        # A declared topic no publisher writes to is dead weight. Only the provider sees remote publishers, so it checks.
-        assertion = unusedTopics == [ ];
-        message = "selfhost.notify.topics declares topics no publisher writes to: ${toString unusedTopics}. Remove them, or point a publisher at them.";
-      }
     ];
+
+    # Harmless, so a warning: a declared topic no publisher writes to. Only the provider sees remote publishers.
+    warnings = lib.optional (
+      unusedTopics != [ ]
+    ) "selfhost.notify.topics declares topics no publisher writes to: ${toString unusedTopics}.";
 
     selfhost = {
       services.ntfy = {
@@ -120,7 +120,7 @@ in
       notify.provisioningUnits = [ "ntfy-provision.service" ];
 
       runtimeSecrets.ntfy-admin-password = {
-        restartUnits = [ "ntfy-provision.service" ];
+        requiredBy = [ "ntfy-provision.service" ];
       };
 
       # Only what a rebuild cannot restore: reader accounts and their subscriptions, without hashes or tokens.

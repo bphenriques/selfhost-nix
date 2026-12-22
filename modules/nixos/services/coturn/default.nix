@@ -88,7 +88,7 @@ in
 
       runtimeSecrets = lib.genAttrs (map secretName logins) (_: {
         bytes = 16;
-        restartUnits = [ "coturn.service" ];
+        requiredBy = [ "coturn.service" ];
       });
     };
 

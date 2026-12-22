@@ -30,7 +30,7 @@ let
             providerName = "Login with ${oidcCfg.provider.displayName}";
             inherit (app) defaultRoles;
             identityProvider = enums.IdentityProvider.OpenIdConnect;
-            admins = map (u: u.username) (lib.filter (u: u.isAdmin) (lib.attrValues cfg.users));
+            admins = lib.attrNames (lib.filterAttrs (_: u: u.isAdmin) cfg.users);
           }
         else
           null;
@@ -126,12 +126,12 @@ in
       runtimeSecrets = {
         kavita-token-key = {
           bytes = 64;
-          restartUnits = [ "kavita.service" ];
+          requiredBy = [ "kavita.service" ];
         };
         # The account the reconcile signs in as; people sign in through the provider.
         kavita-admin-password = {
           onMissing.generateOnce = "${kavitaCfg.dataDir}/config/kavita.db";
-          restartUnits = [
+          requiredBy = [
             "kavita.service"
             "kavita-configure.service"
           ];

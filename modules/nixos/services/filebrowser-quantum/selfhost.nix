@@ -70,7 +70,7 @@ in
         };
 
         # The reconciler drives the API as this account; login is OIDC or the gateway either way.
-        runtimeSecrets.filebrowser-quantum-admin-password.restartUnits = [
+        runtimeSecrets.filebrowser-quantum-admin-password.requiredBy = [
           "filebrowser-quantum.service"
           "filebrowser-quantum-configure.service"
         ];

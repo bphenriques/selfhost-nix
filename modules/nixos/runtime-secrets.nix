@@ -26,7 +26,7 @@ let
 
   secretPlaceholderMap = lib.mapAttrs (name: _: mkPlaceholder "secret:${name}") cfg.runtimeSecrets;
 
-  oidcClients = cfg.auth.oidc.clients or { };
+  oidcClients = cfg.auth.oidc.clients;
   oidcPlaceholderMap = lib.mapAttrs (name: _: {
     id = mkPlaceholder "oidc:${name}:id";
     secret = mkPlaceholder "oidc:${name}:secret";
@@ -143,7 +143,7 @@ let
 
   # Order a secret/template's consumer units behind whatever renders it.
   mkConsumerDeps =
-    generatorUnit: extra: restartUnits:
+    generatorUnit: extra: units:
     lib.listToAttrs (
       map (
         unit:
@@ -154,7 +154,7 @@ let
           }
           // extra
         )
-      ) restartUnits
+      ) units
     );
 
   secretSubmodule = { name, ... }: {
@@ -175,7 +175,7 @@ let
               lib.types.submodule {
                 options.generateOnce = lib.mkOption {
                   type = lib.types.str;
-                  description = "Data this secret protects; while it is non-empty, a missing secret stays absent. List the unit that creates it in `restartUnits`.";
+                  description = "Data this secret protects; while it is non-empty, a missing secret stays absent. List the unit that creates it in `requiredBy`.";
                 };
               }
             );
@@ -207,10 +207,10 @@ let
         readOnly = true;
         description = "Where this secret is generated; read it to feed a consumer that wants a file path.";
       };
-      restartUnits = lib.mkOption {
+      requiredBy = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = [ ];
-        description = "Units consuming this secret; wired requires+after on the generator (ordering only; values are persistent).";
+        description = "Units consuming this secret, ordered after its generator and requiring it. Nothing restarts them: the value persists.";
       };
     };
   };
@@ -485,7 +485,7 @@ in
           };
         }
       ) cfg.runtimeTemplates)
-      ++ (lib.mapAttrsToList (_: s: mkConsumerDeps "homelab-runtime-secrets.service" { } s.restartUnits) cfg.runtimeSecrets)
+      ++ (lib.mapAttrsToList (_: s: mkConsumerDeps "homelab-runtime-secrets.service" { } s.requiredBy) cfg.runtimeSecrets)
       ++ (lib.mapAttrsToList (
         name: t: mkConsumerDeps "${renderUnitName name}.service" { restartTriggers = [ t.content ]; } t.restartUnits
       ) cfg.runtimeTemplates)

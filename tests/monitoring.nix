@@ -22,13 +22,11 @@ pkgs.testers.runNixOSTest {
     machine.wait_for_unit("prometheus-blackbox-exporter.service")
     machine.wait_until_succeeds("curl -sf localhost:9090/-/ready", timeout=60)
 
-    # blackbox can actually probe the backend
+    # The generated healthcheck job probes the backend through blackbox, and Prometheus records it up.
     machine.wait_until_succeeds(
-        "curl -s 'http://127.0.0.1:9116/probe?target=http://127.0.0.1:8080/&module=http_2xx' | grep '^probe_success 1' >/dev/null",
-        timeout=60,
+        "curl -s 'localhost:9090/api/v1/query?query=probe_success%7Bjob%3D%22healthcheck-http_2xx%22%7D'"
+        " | grep -q '\"1\"\\]'",
+        timeout=180,
     )
-
-    # prometheus loaded the auto-generated healthcheck scrape job
-    machine.wait_until_succeeds("curl -s localhost:9090/api/v1/targets | grep healthcheck-http_2xx >/dev/null", timeout=60)
   '';
 }
